@@ -209,12 +209,14 @@ body {
     overflow-x: auto;
   }
 }
-@media (max-width: 1180px) {
+@media (max-width: 1440px) {
   .app-nav .coral-tag,
   .app-nav .nav-badge,
   .app-nav .nav-divider {
     display: none;
   }
+}
+@media (max-width: 1180px) {
   .nav-link {
     padding: 8px 9px;
   }
