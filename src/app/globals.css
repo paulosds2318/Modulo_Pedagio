@@ -61,7 +61,7 @@ body {
    ========================================================================== */
 .app-nav {
   height: 68px;
-  padding: 0 max(28px, calc((100vw - 1280px) / 2));
+  padding: 0 max(28px, calc((100vw - 1280px) / 2 + 28px));
   gap: 20px;
   display: flex;
   align-items: center;
@@ -209,20 +209,9 @@ body {
     overflow-x: auto;
   }
 }
-/* Menu principal: logo à esquerda, usuário à direita e os links centralizados. */
-@media (min-width: 1041px) {
-  .app-nav:has(.nav-links) {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-  }
-  .app-nav:has(.nav-links) .nav-links {
-    flex: none;
-    justify-content: center;
-    overflow: visible;
-  }
-  .app-nav:has(.nav-links) .nav-right {
-    justify-self: end;
-  }
+/* Menu principal: os links ficam centralizados no espaço entre o logo e o usuário. */
+.app-nav:has(.nav-links) .nav-links {
+  justify-content: center;
 }
 /* No menu principal o selo, o divisor e o Coral não cabem na largura do conteúdo (1280px) junto dos seis links. */
 .app-nav:has(.nav-links) .coral-tag,
