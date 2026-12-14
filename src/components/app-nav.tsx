@@ -181,9 +181,9 @@ export function AppNav() {
           </Link>
         ) : null}
 
-        <span className="coral-tag">
+        <span className="coral-tag" title="Integração com o Coral ativa">
           <span className="coral-tag-dot" />
-          Coral Integrado
+          Coral
         </span>
       </div>
     </nav>

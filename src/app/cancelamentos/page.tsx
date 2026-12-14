@@ -1,3 +1,4 @@
+import { FORMAS_PAGAMENTO } from "@/lib/baixa-manual";
 import { BackToHome } from "@/components/back-to-home";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -48,7 +49,7 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
       orderBy: [{ criadoEm: "asc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { lote: { select: { nomeCliente: true, cpfCliente: true } }, _count: { select: { passagens: true } } },
+      include: { lote: { select: { nomeCliente: true, cpfCliente: true, status: true, formaPagamento: true, dataPagamento: true, valorRecebidoCentavos: true, valorFinalCentavos: true } }, _count: { select: { passagens: true } } },
     }),
     db.cancelamentoConectCar.count({ where }),
     db.cancelamentoConectCar.groupBy({ by: ["status"], _count: { _all: true }, _sum: { valorCentavos: true, valorDevolvidoCentavos: true } }),
@@ -144,6 +145,7 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
                 <th>Caso</th>
                 <th>Cliente</th>
                 <th>Motivo informado</th>
+                <th>Pagamento do cliente</th>
                 <th>Valor cancelado</th>
                 <th>Cancelado em</th>
                 <th>Registrado por</th>
@@ -170,6 +172,14 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
                       {c.detalhe.length > 90 ? `${c.detalhe.slice(0, 90)}…` : c.detalhe}
                     </span>
                   </td>
+                  <td>
+                    <span className="nav-badge" style={{ fontSize: 11, padding: "3px 10px", background: "var(--foco-green-light)", color: "var(--foco-green)", border: "1px solid var(--foco-green-border)", whiteSpace: "nowrap" }}>Pago pelo cliente</span>
+                    <span className="subcell">
+                      {money(c.lote.valorRecebidoCentavos ?? c.lote.valorFinalCentavos)}
+                      {c.lote.formaPagamento ? ` · ${FORMAS_PAGAMENTO[c.lote.formaPagamento] ?? c.lote.formaPagamento}` : ""}
+                      {c.lote.dataPagamento ? ` · ${c.lote.dataPagamento.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : ""}
+                    </span>
+                  </td>
                   <td className="strong">
                     {money(c.valorCentavos)}
                     <span className="subcell">{c._count.passagens} passagem(ns)</span>
@@ -192,7 +202,7 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
               ))}
               {!itens.length && (
                 <tr>
-                  <td className="empty" colSpan={8}>
+                  <td className="empty" colSpan={9}>
                     {busca || motivo || situacao !== "abertos" ? "Nenhum cancelamento encontrado com esses filtros." : "Nenhum cancelamento em aberto. O financeiro está em dia."}
                   </td>
                 </tr>

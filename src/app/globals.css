@@ -61,7 +61,7 @@ body {
    ========================================================================== */
 .app-nav {
   height: 68px;
-  padding: 0 28px;
+  padding: 0 max(28px, calc((100vw - 1280px) / 2));
   gap: 20px;
   display: flex;
   align-items: center;
@@ -179,15 +179,13 @@ body {
 }
 
 /* Telas médias: o que é só informativo sai do menu para os links não quebrarem nem empurrarem o logo. */
-@media (max-width: 1680px) {
-  .app-nav .coral-tag {
-    display: none;
-  }
-}
-@media (max-width: 1500px) {
+@media (min-width: 1281px) {
   .app-nav .theme-toggle-label {
     display: none;
   }
+}
+.app-nav .coral-tag {
+  padding: 5px 10px;
 }
 @media (max-width: 1280px) {
   .app-nav {
