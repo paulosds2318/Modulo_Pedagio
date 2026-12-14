@@ -147,8 +147,6 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
                 <th>Motivo informado</th>
                 <th>Pagamento do cliente</th>
                 <th>Valor cancelado</th>
-                <th>Cancelado em</th>
-                <th>Registrado por</th>
                 <th>Situação</th>
                 <th></th>
               </tr>
@@ -156,23 +154,26 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
             <tbody>
               {itens.map((c) => (
                 <tr key={c.id}>
-                  <td className="strong">
+                  <td className="strong" style={{ minWidth: 170, maxWidth: 190, whiteSpace: "normal" }}>
                     #{c.id}
                     <span className="subcell">
                       <Link href={`/lotes/${c.loteId}`}>Lote #{c.loteId}</Link> · {c.numeroContrato}
+                    </span>
+                    <span className="subcell" style={{ fontWeight: 400, overflowWrap: "anywhere" }}>
+                      {c.origem === "CORAL" ? "Coral (automático)" : c.registradoPor || "—"} · {formatDateTime(c.criadoEm)}
                     </span>
                   </td>
                   <td>
                     {c.lote.nomeCliente || "—"}
                     <span className="subcell">CPF {formatCpf(c.lote.cpfCliente) ?? c.lote.cpfCliente}</span>
                   </td>
-                  <td style={{ maxWidth: 280 }}>
+                  <td style={{ minWidth: 170, maxWidth: 220, whiteSpace: "normal", overflowWrap: "anywhere" }}>
                     {MOTIVOS_CANCELAMENTO_CONECTCAR[c.motivo] ?? c.motivo}
                     <span className="subcell" title={c.detalhe}>
                       {c.detalhe.length > 90 ? `${c.detalhe.slice(0, 90)}…` : c.detalhe}
                     </span>
                   </td>
-                  <td>
+                  <td style={{ maxWidth: 190, whiteSpace: "normal" }}>
                     <span className="nav-badge" style={{ fontSize: 11, padding: "3px 10px", background: "var(--foco-green-light)", color: "var(--foco-green)", border: "1px solid var(--foco-green-border)", whiteSpace: "nowrap" }}>Pago pelo cliente</span>
                     <span className="subcell">
                       {money(c.lote.valorRecebidoCentavos ?? c.lote.valorFinalCentavos)}
@@ -180,14 +181,11 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
                       {c.lote.dataPagamento ? ` · ${c.lote.dataPagamento.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : ""}
                     </span>
                   </td>
-                  <td className="strong">
+                  <td className="strong" style={{ maxWidth: 150, whiteSpace: "normal" }}>
                     {money(c.valorCentavos)}
-                    <span className="subcell">{c._count.passagens} passagem(ns)</span>
-                  </td>
-                  <td>{c.canceladoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</td>
-                  <td>
-                    {c.origem === "CORAL" ? "Coral (automático)" : c.registradoPor || "—"}
-                    <span className="subcell">{formatDateTime(c.criadoEm)}</span>
+                    <span className="subcell">
+                      {c._count.passagens} passagem(ns) · cancelado em {c.canceladoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                    </span>
                   </td>
                   <td>
                     <SituacaoBadge status={c.status} />
@@ -202,7 +200,7 @@ export default async function CancelamentosPage({ searchParams }: { searchParams
               ))}
               {!itens.length && (
                 <tr>
-                  <td className="empty" colSpan={9}>
+                  <td className="empty" colSpan={7}>
                     {busca || motivo || situacao !== "abertos" ? "Nenhum cancelamento encontrado com esses filtros." : "Nenhum cancelamento em aberto. O financeiro está em dia."}
                   </td>
                 </tr>
