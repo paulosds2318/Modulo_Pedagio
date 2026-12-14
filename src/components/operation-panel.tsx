@@ -199,7 +199,7 @@ export function OperationPanel({ refreshKey = 0, modo = "completo" }: { refreshK
             <p>O que precisa de ação manual agora · atualizado em {dateTime(data.geradoEm)}</p>
           </div>
           <Link href="/painel" className="button secondary">
-            Painel de acompanhamento →
+            Painel →
           </Link>
         </div>
         {listaAlertas}

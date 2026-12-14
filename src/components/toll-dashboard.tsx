@@ -325,7 +325,7 @@ export function TollDashboard() {
 
       <section className="quick-links">
         <Link className="quick-link" href="/compilacao">
-          <strong>Compilar Novas Passagens</strong>
+          <strong>Gerar cobrança</strong>
           <span>Filtre as passagens importadas e gere um novo lote para faturamento.</span>
         </Link>
         <Link className="quick-link" href="/lotes">

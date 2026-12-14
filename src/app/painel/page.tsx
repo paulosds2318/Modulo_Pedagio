@@ -109,7 +109,7 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
       <header className="dashboard-heading">
         <div>
           <span className="eyebrow">Gestão · Pedágios</span>
-          <h1>Indicadores</h1>
+          <h1>Painel</h1>
           <p>Lotes emitidos, valores cobrados e recebidos, desempenho por loja e situação da régua de cobrança.</p>
         </div>
         <div className="dashboard-heading-actions">

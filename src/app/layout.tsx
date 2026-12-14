@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { ConfirmProvider } from "@/components/confirm-provider";
 import "./globals.css";
 
@@ -28,8 +28,7 @@ export default function RootLayout({
     <html lang="pt-BR">
       <body>
         <ConfirmProvider>
-          <AppNav />
-          {children}
+          <AppShell>{children}</AppShell>
         </ConfirmProvider>
       </body>
     </html>
