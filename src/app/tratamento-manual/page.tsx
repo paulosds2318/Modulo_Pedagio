@@ -63,7 +63,7 @@ export default async function TratamentoManualPage({ searchParams }: { searchPar
       <header className="dashboard-heading">
         <div>
           <span className="eyebrow">Cobrança · Fim da régua</span>
-          <h1>Tratamento manual</h1>
+          <h1>Inadimplentes</h1>
           <p>
             Lotes que passaram por todas as etapas sem pagamento e receberam o aviso de cobrança extrajudicial. Gere um novo link de pagamento (um por lote ou vários de uma vez): quando o cliente
             pagar, o lote é baixado sozinho. A baixa manual e o cancelamento continuam disponíveis dentro do lote.
@@ -83,7 +83,7 @@ export default async function TratamentoManualPage({ searchParams }: { searchPar
         <div className="dashboard-metric">
           <span>Valor em aberto</span>
           <strong>{money(soma._sum.valorFinalCentavos ?? 0)}</strong>
-          <small>Soma dos lotes em tratamento manual</small>
+          <small>Soma dos lotes inadimplentes</small>
         </div>
       </section>
 
@@ -107,7 +107,7 @@ export default async function TratamentoManualPage({ searchParams }: { searchPar
       <section className="panel dashboard-recent">
         <TratamentoManualTabela
           isAdmin={isAdmin}
-          vazio={busca ? "Nenhum lote encontrado com essa busca." : "Nenhum lote em tratamento manual. Toda a régua está em dia."}
+          vazio={busca ? "Nenhum lote encontrado com essa busca." : "Nenhum lote inadimplente. Toda a régua está em dia."}
           lotes={lotes.map((l) => ({
             id: l.id,
             numeroContrato: l.numeroContrato,

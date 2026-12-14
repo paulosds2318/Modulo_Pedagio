@@ -146,7 +146,7 @@ export function TollDashboard() {
             </svg>
           </button>
           <Link className="button primary" href="/compilacao">
-            + Compilar passagens
+            + Gerar cobrança
           </Link>
         </div>
       </header>

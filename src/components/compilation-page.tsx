@@ -173,7 +173,7 @@ export function CompilationPage() {
       <header className="page-heading">
         <div className="page-heading-left">
           <span className="eyebrow">Operação · Faturamento</span>
-          <h1>Compilar Passagens</h1>
+          <h1>Gerar cobrança</h1>
           <p>
             As passagens do Coral são compiladas automaticamente ao chegar. Use esta tela para revisar e compilar manualmente grupos que ficaram pendentes por erro.
           </p>

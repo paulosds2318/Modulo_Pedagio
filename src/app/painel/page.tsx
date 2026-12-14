@@ -109,7 +109,7 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
       <header className="dashboard-heading">
         <div>
           <span className="eyebrow">Gestão · Pedágios</span>
-          <h1>Painel de acompanhamento</h1>
+          <h1>Indicadores</h1>
           <p>Lotes emitidos, valores cobrados e recebidos, desempenho por loja e situação da régua de cobrança.</p>
         </div>
         <div className="dashboard-heading-actions">
@@ -261,7 +261,7 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
       <section className="panel dashboard-recent" id="inadimplentes">
         <div className="panel-head">
           <div>
-            <h2>Tratamento manual · {inadimplentes.total}</h2>
+            <h2>Inadimplentes · {inadimplentes.total}</h2>
             <p>Régua encerrada sem pagamento (cobrança extrajudicial), de qualquer data. Depois de negociar com o cliente, registre a baixa manual no lote.</p>
           </div>
           <Link href="/tratamento-manual" className="button secondary">

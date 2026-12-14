@@ -107,7 +107,7 @@ export function AppNav() {
           href="/compilacao"
           className={`nav-link ${pathname.startsWith("/compilacao") ? "active" : ""}`}
         >
-          Compilar passagens
+          Gerar cobrança
         </Link>
         <Link
           href="/lotes"
@@ -119,7 +119,7 @@ export function AppNav() {
           href="/tratamento-manual"
           className={`nav-link ${pathname.startsWith("/tratamento-manual") ? "active" : ""}`}
         >
-          Tratamento manual
+          Inadimplentes
         </Link>
         {isFinanceiro && (
           <Link
@@ -127,14 +127,14 @@ export function AppNav() {
             className={`nav-link ${pathname.startsWith("/cancelamentos") ? "active" : ""}`}
             title="Cancelamentos da ConectCar (financeiro)"
           >
-            Cancelamentos
+            Cancelamentos ConectCar
           </Link>
         )}
         <Link
           href="/painel"
           className={`nav-link ${pathname.startsWith("/painel") ? "active" : ""}`}
         >
-          Painel
+          Indicadores
         </Link>
       </div>
 
