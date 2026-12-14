@@ -125,8 +125,9 @@ export function AppNav() {
           <Link
             href="/cancelamentos"
             className={`nav-link ${pathname.startsWith("/cancelamentos") ? "active" : ""}`}
+            title="Cancelamentos da ConectCar (financeiro)"
           >
-            Cancelamentos ConectCar
+            Cancelamentos
           </Link>
         )}
         <Link
@@ -142,7 +143,7 @@ export function AppNav() {
         {user ? (
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-              <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--ink)" }}>
+              <span className="nav-user-name" style={{ fontSize: "12px", fontWeight: 700, color: "var(--ink)" }}>
                 {user.name || user.email}
               </span>
               <span
