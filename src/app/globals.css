@@ -209,12 +209,11 @@ body {
     overflow-x: auto;
   }
 }
-@media (max-width: 1440px) {
-  .app-nav .coral-tag,
-  .app-nav .nav-badge,
-  .app-nav .nav-divider {
-    display: none;
-  }
+/* No menu principal o selo, o divisor e o Coral não cabem na largura do conteúdo (1280px) junto dos seis links. */
+.app-nav:has(.nav-links) .coral-tag,
+.app-nav:has(.nav-links) .nav-badge,
+.app-nav:has(.nav-links) .nav-divider {
+  display: none;
 }
 @media (max-width: 1180px) {
   .nav-link {
