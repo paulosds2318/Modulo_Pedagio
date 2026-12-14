@@ -13,8 +13,6 @@ export const metadata: Metadata = {
   title: "Gestão de Pedágios | Foco Aluguel de Carros",
   description: "Módulo de Gestão e Régua de Cobrança de Pedágios Integrado ao Coral",
   icons: {
-    icon: "/foco-icon.png",
-    shortcut: "/foco-icon.png",
     apple: "/foco-icon.png",
   },
 };

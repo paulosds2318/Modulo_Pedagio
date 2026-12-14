@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession, signOut } from "@/lib/auth-client";
 import { useConfirm } from "@/components/confirm-provider";
+import { Tour, openTour } from "@/components/tour";
+import { BrandLogo } from "@/components/brand-logo";
 
 type Item = { href: string; label: string; titulo?: string; icone: string };
 
@@ -18,6 +20,7 @@ const ICONE = {
   indicadores: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   usuarios: "M16 19v-1a4 4 0 00-4-4H8a4 4 0 00-4 4v1M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM20 19v-1a4 4 0 00-3-3.9",
   auditoria: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 10h6M9 14h4",
+  ajuda: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 12m-3.5 0a3.5 3.5 0 107 0 3.5 3.5 0 10-7 0M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9",
   regua: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1",
 };
 
@@ -46,7 +49,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const user = session?.user;
   const role = (user as { role?: string } | undefined)?.role || "viewer";
-  const isAdmin = role === "admin" || role === "master";
+  const isMaster = role === "master";
+  const isAdmin = role === "admin" || isMaster;
   const isFinanceiro = isAdmin || role === "financeiro";
   const rotuloPerfil = role === "master" ? "Perfil Master" : isAdmin ? "Perfil Admin" : role === "financeiro" ? "Perfil Financeiro" : "Perfil Visualização";
 
@@ -119,19 +123,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const administracao: Item[] = isAdmin
     ? [
         { href: "/usuarios", label: "Usuários", icone: ICONE.usuarios },
-        { href: "/auditoria", label: "Auditoria", icone: ICONE.auditoria },
+        ...(isMaster ? [{ href: "/auditoria", label: "Auditoria", titulo: "Quem fez o quê (somente master)", icone: ICONE.auditoria }] : []),
         { href: "/configuracoes/regua", label: "Régua de cobrança", icone: ICONE.regua },
       ]
     : [];
   const todos = [...principais, ...administracao];
   // O item ativo é o de caminho mais longo que casa com a rota.
   const ativo = todos
+    .concat([{ href: "/ajuda", label: "Ajuda", icone: ICONE.ajuda }])
     .filter((i) => (i.href === "/" ? pathname === "/" : pathname === i.href || pathname.startsWith(`${i.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   const renderizar = (lista: Item[]) =>
     lista.map((i) => (
-      <Link key={i.href} href={i.href} className="nav-link" title={i.titulo ?? i.label} aria-current={ativo === i.href ? "page" : undefined}>
+      <Link key={i.href} href={i.href} className="nav-link" data-tour={i.href} title={i.titulo ?? i.label} aria-current={ativo === i.href ? "page" : undefined}>
         <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
           <path d={i.icone} />
         </svg>
@@ -143,11 +148,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="app-shell">
       <nav className="menu-nav" aria-label="Menu principal">
         <div className="menu-brand">
-          <Link href="/" className="menu-brand-link" title="Foco Aluguel de Carros">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/foco-logo.png" alt="Foco Aluguel de Carros" className="menu-logo" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/foco-icon.png" alt="" aria-hidden="true" className="menu-logo-mini" />
+          <Link href="/" className="menu-brand-link" title="Foco Pedágios · Foco Aluguel de Carros">
+            <BrandLogo />
           </Link>
           <button type="button" className="menu-mobile-btn" aria-expanded={menuAberto} onClick={() => setMenuAberto(!menuAberto)}>
             Menu
@@ -164,6 +166,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
           <div className="menu-foot">
+            <Link href="/ajuda" className="nav-link" data-tour="ajuda" title="Central de ajuda" aria-current={ativo === "/ajuda" ? "page" : undefined}>
+              <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
+                <path d={ICONE.ajuda} />
+              </svg>
+              <span className="nav-label">Ajuda</span>
+            </Link>
             <button type="button" className="menu-foot-btn" onClick={recolherMenu} title="Recolher ou expandir o menu" aria-label="Recolher ou expandir o menu">
               <svg className="nav-icon menu-chevron" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
                 <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -181,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="profile" ref={caixaPerfil}>
             {user ? (
               <>
-                <button type="button" className="profile-btn" onClick={alternarPerfil} aria-expanded={perfilAberto} aria-haspopup="menu" aria-label="Menu do perfil">
+                <button type="button" className="profile-btn" data-tour="perfil" onClick={alternarPerfil} aria-expanded={perfilAberto} aria-haspopup="menu" aria-label="Menu do perfil">
                   <span className="profile-text">
                     <span className="profile-role">{rotuloPerfil}</span>
                     <span className="profile-name">{user.name || user.email}</span>
@@ -199,6 +207,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <div className="profile-pop-name">{user.name || user.email}</div>
                       <div className="profile-pop-mail">{user.email}</div>
                     </div>
+                    <Link href="/ajuda" role="menuitem" className="profile-item" onClick={() => setPerfilAberto(false)}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01" />
+                      </svg>
+                      Central de ajuda
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-item"
+                      onClick={() => {
+                        setPerfilAberto(false);
+                        openTour();
+                      }}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
+                        <path d="M3 11l18-8-8 18-2-8z" />
+                      </svg>
+                      Tour guiado
+                    </button>
                     <div className="profile-pop-label">Tema</div>
                     <div className="profile-themes" role="group" aria-label="Tema">
                       {(
@@ -232,6 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <div className="app-content">{children}</div>
+        {user && <Tour userId={user.id} role={role} />}
       </div>
     </div>
   );

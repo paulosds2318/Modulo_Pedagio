@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { admin } from "better-auth/plugins";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
+import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { registrarAuditoria } from "./services/auditoria.ts";
 import { db } from "./db.ts";
 import { timingSafeEqual } from "node:crypto";
 
@@ -13,6 +15,24 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
+  },
+  // Auditoria de acesso: entradas, saídas e tentativas de login que falharam (só o e-mail digitado, nunca a senha).
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-out") return;
+      const sessao = await getSessionFromCtx(ctx).catch(() => null);
+      if (sessao) await registrarAuditoria(sessao, ctx.request ?? null, "LOGOUT");
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const entrou = ctx.context.newSession;
+      if (entrou) {
+        await registrarAuditoria(entrou, ctx.request ?? null, "LOGIN");
+        return;
+      }
+      const email = typeof (ctx.body as { email?: unknown } | undefined)?.email === "string" ? (ctx.body as { email: string }).email.trim().toLowerCase().slice(0, 200) : undefined;
+      await registrarAuditoria(null, ctx.request ?? null, "LOGIN_FALHOU", { detalhes: { email: email ?? "não informado" } });
+    }),
   },
   plugins: [admin({
     defaultRole: "viewer",

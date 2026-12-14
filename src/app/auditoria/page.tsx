@@ -162,7 +162,10 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
                   <td className="dashboard-wrap" style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
                     {detalhesLegiveis(r.detalhes)}
                   </td>
-                  <td>{r.entidade === "lote" && r.entidadeId ? <Link href={`/lotes/${r.entidadeId}`}>Lote #{r.entidadeId} →</Link> : ""}</td>
+                  <td>
+                    {r.entidade === "lote" && r.entidadeId ? <Link href={`/lotes/${r.entidadeId}`}>Lote #{r.entidadeId} →</Link> : ""}
+                    {r.entidade === "cancelamento" && r.entidadeId ? <Link href={`/cancelamentos/${r.entidadeId}`}>Caso #{r.entidadeId} →</Link> : ""}
+                  </td>
                 </tr>
               ))}
               {!registros.length && (

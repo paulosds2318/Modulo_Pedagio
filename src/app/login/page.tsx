@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,263 +34,66 @@ export default function LoginPage() {
   }
 
   return (
-    <div
-      className="login-page"
-      style={{
-        minHeight: "100vh",
-        background: "radial-gradient(ellipse at 50% -20%, #FAFBFB 0%, #EEF2F4 60%, #E2E8F0 100%)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px",
-        position: "relative",
-      }}
-    >
-      {/* Barra superior de acento com a cor institucional Foco */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: "4px",
-          background: "linear-gradient(90deg, #F20000 0%, #C20000 100%)",
-        }}
-      />
-
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "400px",
-          position: "relative",
-          zIndex: 1,
-        }}
-      >
-        {/* Logo Foco Institucional */}
-        <div style={{ textAlign: "center", marginBottom: "24px" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/foco-logo.png"
-            alt="Foco Aluguel de Carros"
-            style={{
-              height: "46px",
-              margin: "0 auto 14px",
-              display: "block",
-            }}
-          />
-          <h1
-            style={{
-              color: "#1C2024",
-              fontSize: "20px",
-              fontWeight: 800,
-              margin: "0 0 4px",
-              letterSpacing: "-0.4px",
-            }}
-          >
-            Módulo de Pedágios
+    <div className="auth-shell">
+      <section className="auth-brand">
+        {/* Símbolo de cabine de pedágio, discreto, no fundo do painel */}
+        <svg aria-hidden="true" className="auth-symbol" viewBox="0 0 200 210" preserveAspectRatio="xMaxYMax meet" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 70h160M30 70v110M170 70v110M20 180h160" />
+          <path d="M60 70V40h80v30" />
+          <path d="M45 125h110M45 150h110" strokeWidth="4" />
+          <path d="M70 180v-30M130 180v-30" strokeWidth="4" />
+          <path d="M100 18v22M88 28h24" strokeWidth="5" />
+        </svg>
+        <div className="auth-brand-logo">
+          <BrandLogo onRed size={56} />
+        </div>
+        <div className="auth-brand-text">
+          <h1>
+            Gestão
+            <br />
+            de Pedágios
           </h1>
-          <p style={{ color: "#5F6B76", fontSize: "13px", margin: 0 }}>
-            Portal Seguro de Gestão e Cobrança
+          <p>
+            Passagens, lotes de cobrança, régua e cancelamentos da ConectCar em um só lugar. <em>Cada cobrança acompanhada, cada pagamento conferido.</em>
           </p>
         </div>
+        <p className="auth-brand-foot">Grupo Foco · Integrado ao Coral</p>
+      </section>
 
-        {/* Card Branco Clean & Corporativo */}
-        <div
-          className="login-card"
-          style={{
-            background: "#FFFFFF",
-            borderRadius: "14px",
-            padding: "32px 28px",
-            boxShadow:
-              "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 25px -5px rgba(0, 0, 0, 0.08)",
-            border: "1px solid #E5E9EC",
-          }}
-        >
-          <div style={{ marginBottom: "22px" }}>
-            <h2
-              style={{
-                fontSize: "15px",
-                fontWeight: 700,
-                color: "#1C2024",
-                margin: "0 0 4px",
-              }}
-            >
-              Acessar sua conta
-            </h2>
-            <p
-              style={{
-                fontSize: "12px",
-                color: "#5F6B76",
-                margin: 0,
-              }}
-            >
-              Insira suas credenciais corporativas
-            </p>
+      <section className="auth-side">
+        <form className="auth-form" onSubmit={handleLogin}>
+          <div>
+            <div className="auth-eyebrow">Acesso restrito</div>
+            <h2>Entre na plataforma</h2>
+            <p className="auth-lead">Use seu e-mail corporativo. No primeiro acesso, use a senha temporária que o administrador te passou.</p>
           </div>
-
+          <label className="auth-label">
+            <span>E-mail</span>
+            <input
+              className="auth-input"
+              type="email"
+              autoComplete="username"
+              required
+              placeholder="nome.sobrenome@focoalugueldecarros.com.br"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label className="auth-label">
+            <span>Senha</span>
+            <input className="auth-input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
           {loginError && (
-            <div
-              style={{
-                background: "#FEF2F2",
-                border: "1px solid #FECACA",
-                color: "#991B1B",
-                borderRadius: "8px",
-                padding: "11px 13px",
-                marginBottom: "18px",
-                fontSize: "12px",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-              }}
-            >
-              <span>⚠️</span>
-              <span>{loginError}</span>
-            </div>
+            <p role="alert" className="auth-error">
+              {loginError}
+            </p>
           )}
-
-          <form onSubmit={handleLogin} style={{ display: "grid", gap: "16px" }}>
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  color: "#3B424A",
-                  marginBottom: "6px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                E-mail Corporativo
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nome.sobrenome@focoalugueldecarros.com.br"
-                required
-                autoFocus
-                style={{
-                  width: "100%",
-                  padding: "10px 13px",
-                  fontSize: "13px",
-                  border: "1.5px solid #E5E9EC",
-                  borderRadius: "8px",
-                  outline: "none",
-                  boxSizing: "border-box",
-                  color: "#1C2024",
-                  background: "#FAFBFB",
-                  transition: "all 0.15s ease",
-                }}
-                onFocus={(e) => {
-                  e.target.style.borderColor = "#F20000";
-                  e.target.style.background = "#FFFFFF";
-                  e.target.style.boxShadow = "0 0 0 3px rgba(242, 0, 0, 0.12)";
-                }}
-                onBlur={(e) => {
-                  e.target.style.borderColor = "#E5E9EC";
-                  e.target.style.boxShadow = "none";
-                }}
-              />
-            </div>
-
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  color: "#3B424A",
-                  marginBottom: "6px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                Senha
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                style={{
-                  width: "100%",
-                  padding: "10px 13px",
-                  fontSize: "13px",
-                  border: "1.5px solid #E5E9EC",
-                  borderRadius: "8px",
-                  outline: "none",
-                  boxSizing: "border-box",
-                  color: "#1C2024",
-                  background: "#FAFBFB",
-                  transition: "all 0.15s ease",
-                }}
-                onFocus={(e) => {
-                  e.target.style.borderColor = "#F20000";
-                  e.target.style.background = "#FFFFFF";
-                  e.target.style.boxShadow = "0 0 0 3px rgba(242, 0, 0, 0.12)";
-                }}
-                onBlur={(e) => {
-                  e.target.style.borderColor = "#E5E9EC";
-                  e.target.style.boxShadow = "none";
-                }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loginLoading || !email || !password}
-              style={{
-                width: "100%",
-                padding: "11px 14px",
-                background:
-                  loginLoading || !email || !password
-                    ? "#CBD5E1"
-                    : "#F20000",
-                color: "#FFFFFF",
-                border: "none",
-                borderRadius: "8px",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor:
-                  loginLoading || !email || !password ? "not-allowed" : "pointer",
-                transition: "all 0.15s ease",
-                marginTop: "4px",
-                boxShadow:
-                  loginLoading || !email || !password
-                    ? "none"
-                    : "0 2px 6px rgba(242, 0, 0, 0.25)",
-              }}
-              onMouseEnter={(e) => {
-                if (!loginLoading && email && password) {
-                  (e.target as HTMLElement).style.background = "#D90000";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!loginLoading && email && password) {
-                  (e.target as HTMLElement).style.background = "#F20000";
-                }
-              }}
-            >
-              {loginLoading ? "Entrando..." : "Entrar na Plataforma"}
-            </button>
-          </form>
-
-          <div
-            style={{
-              marginTop: "24px",
-              paddingTop: "16px",
-              borderTop: "1px solid #EEF2F4",
-              textAlign: "center",
-              fontSize: "11px",
-              color: "#8B98A5",
-            }}
-          >
-            🔒 Gestão centralizada · Acessos criados por administradores Foco
-          </div>
-        </div>
-      </div>
+          <button className="auth-submit" type="submit" disabled={loginLoading || !email || !password}>
+            {loginLoading ? "Entrando…" : "Entrar"}
+          </button>
+          <p className="auth-help">Esqueceu a senha ou não tem acesso? Peça a um administrador do módulo uma nova senha temporária.</p>
+        </form>
+      </section>
     </div>
   );
 }

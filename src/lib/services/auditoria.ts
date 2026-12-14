@@ -1,6 +1,9 @@
-import { db } from "@/lib/db";
+import { db } from "../db.ts";
 
 export const ACOES_AUDITORIA: Record<string, string> = {
+  LOGIN: "Entrou no sistema",
+  LOGOUT: "Saiu do sistema",
+  LOGIN_FALHOU: "Tentativa de login recusada (e-mail ou senha inválidos)",
   COMPILAR_LOTE: "Compilou lote manualmente",
   BAIXA_MANUAL: "Registrou baixa manual de lote",
   CANCELAR_LOTE: "Cancelou lote",
