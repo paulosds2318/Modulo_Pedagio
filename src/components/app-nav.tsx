@@ -15,6 +15,7 @@ export function AppNav() {
   const user = session?.user;
   const role = (user as { role?: string } | undefined)?.role || "viewer";
   const isAdmin = role === "admin" || role === "master";
+  const isFinanceiro = isAdmin || role === "financeiro";
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("toll-manager-theme");
     document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";
@@ -120,6 +121,14 @@ export function AppNav() {
         >
           Tratamento manual
         </Link>
+        {isFinanceiro && (
+          <Link
+            href="/cancelamentos"
+            className={`nav-link ${pathname.startsWith("/cancelamentos") ? "active" : ""}`}
+          >
+            Cancelamentos ConectCar
+          </Link>
+        )}
         <Link
           href="/painel"
           className={`nav-link ${pathname.startsWith("/painel") ? "active" : ""}`}
@@ -148,7 +157,7 @@ export function AppNav() {
                   border: `1px solid ${isAdmin ? "var(--foco-red-light)" : "var(--line)"}`,
                 }}
               >
-                {role === "master" ? "Perfil Master" : isAdmin ? "Perfil Admin" : "Perfil Visualização"}
+                {role === "master" ? "Perfil Master" : isAdmin ? "Perfil Admin" : role === "financeiro" ? "Perfil Financeiro" : "Perfil Visualização"}
               </span>
             </div>
 

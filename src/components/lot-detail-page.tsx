@@ -4,6 +4,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/lib/auth-client";
 import { useConfirm } from "@/components/confirm-provider";
+import { CancelamentoConectcarSecao, type CancelamentoDoLote } from "@/components/cancelamento-conectcar-secao";
+import { STATUS_ATIVOS } from "@/lib/cancelamento-conectcar";
 import { FORMAS_BAIXA_MANUAL, FORMAS_PAGAMENTO, STATUS_PERMITEM_BAIXA, reaisParaCentavos } from "@/lib/baixa-manual";
 import { MOTIVOS_CANCELAMENTO, STATUS_PERMITEM_CANCELAMENTO } from "@/lib/cancelamento";
 import { formatCpf, formatPhone } from "@/lib/pii";
@@ -41,6 +43,7 @@ type Lot = {
   valorRecebidoCentavos: number | null;
   valorPagoCentavos: number;
   coralReguaDados: string | null;
+  cancelamentosConectcar: CancelamentoDoLote[];
   coralStatusEm: string | null;
   reguaExecutor?: "coral" | "modulo";
   baixaManual: boolean;
@@ -396,6 +399,10 @@ export function LotDetailPage() {
   const logStages = new Set(lot.logs.map((x) => x.etapa));
   const canQueryAdyen = Boolean((lot.adyenLinkId || lot.links.length > 0) && STATUS_LOTE_COBRAVEL.includes(lot.status));
   const reguaCoral = parseReguaCoral(lot.coralReguaDados);
+  const podeRegistrarCancelamento = isAdmin || role === "financeiro";
+  const cancelamentosAtivos = (lot.cancelamentosConectcar ?? []).filter((c) => STATUS_ATIVOS.includes(c.status));
+  const cancelamentosAbertos = cancelamentosAtivos.filter((c) => c.status !== "RESOLVIDO");
+  const passagensCanceladas = new Set(cancelamentosAtivos.flatMap((c) => c.passagens.map((p) => p.passagemId)));
   const podeGerarLink = isAdmin && STATUS_LOTE_COBRAVEL.includes(lot.status);
   const abertas = lot.passagens.filter((p) => p.statusPagamento !== "PAGA" && lot.status !== "PAGO");
   const selecionadas = abertas.filter((p) => !desmarcadas.includes(p.id));
@@ -488,6 +495,14 @@ export function LotDetailPage() {
 
       {error && <div className="notice error-notice" role="alert">{error}</div>}
       {queryMessage && <div className="notice" role="status">{queryMessage}</div>}
+      {cancelamentosAbertos.length > 0 && (
+        <div className="notice error-notice" role="status">
+          A ConectCar cancelou cobrança já paga deste lote ({cancelamentosAbertos.length} caso(s) em tratamento no financeiro).{" "}
+          <a href="#cancelamento-conectcar" style={{ fontWeight: 700 }}>
+            Ver cancelamentos
+          </a>
+        </div>
+      )}
       {inadimplente && !baixaAberta && (
         <div className="notice error-notice" role="status">
           Régua encerrada sem pagamento. Se o cliente pagou por outro meio (PIX, depósito, acordo), registre a baixa manual
@@ -751,13 +766,30 @@ export function LotDetailPage() {
                   <td className="strong">{p.praca}</td>
                   <td>{p.rodovia}</td>
                   <td className="strong">{money(p.valorCentavos)}</td>
-                  <td>{p.statusPagamento === "PAGA" || lot.status === "PAGO" ? "Paga" : "Em aberto"}</td>
+                  <td>
+                    {passagensCanceladas.has(p.id) ? (
+                      <span style={{ color: "var(--foco-red)", fontWeight: 700 }}>Cancelada pela ConectCar</span>
+                    ) : p.statusPagamento === "PAGA" || lot.status === "PAGO" ? (
+                      "Paga"
+                    ) : (
+                      "Em aberto"
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
+      <CancelamentoConectcarSecao
+        loteId={lot.id}
+        numeroContrato={lot.numeroContrato}
+        loteStatus={lot.status}
+        passagens={lot.passagens.map((p) => ({ id: p.id, valorCentavos: p.valorCentavos, statusPagamento: p.statusPagamento, placa: p.placa, praca: p.praca }))}
+        cancelamentos={lot.cancelamentosConectcar ?? []}
+        podeRegistrar={podeRegistrarCancelamento}
+        aoMudar={reload}
+      />
       {(reguaCoral || lot.reguaExecutor === "coral") && (
         <section className="panel" id="regua-coral">
           <div className="panel-head">

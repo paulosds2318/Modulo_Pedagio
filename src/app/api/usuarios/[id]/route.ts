@@ -38,7 +38,7 @@ export async function PUT(
     const body = (await request.json()) as {
       name?: string;
       email?: string;
-      role?: "admin" | "viewer";
+      role?: "admin" | "financeiro" | "viewer";
       password?: string;
     };
 
@@ -46,7 +46,7 @@ export async function PUT(
       return NextResponse.json({ error: "Somente o administrador master pode atribuir o perfil de administrador." }, { status: 403 });
     }
     const name = body.name?.trim();
-    const newRole = body.role === "admin" ? "admin" : "viewer";
+    const newRole = body.role === "admin" ? "admin" : body.role === "financeiro" ? "financeiro" : "viewer";
     const password = body.password?.trim();
 
     if (!name) {

@@ -31,7 +31,7 @@ export function UsersPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [newRole, setNewRole] = useState<"viewer" | "admin">("viewer");
+  const [newRole, setNewRole] = useState<"viewer" | "financeiro" | "admin">("viewer");
   const [submitting, setSubmitting] = useState(false);
   const [formSuccess, setFormSuccess] = useState("");
   const [formError, setFormError] = useState("");
@@ -39,7 +39,7 @@ export function UsersPage() {
   // Estado de Edição (Modal ou inline)
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
   const [editName, setEditName] = useState("");
-  const [editRole, setEditRole] = useState<"viewer" | "admin">("viewer");
+  const [editRole, setEditRole] = useState<"viewer" | "financeiro" | "admin">("viewer");
   const [editPassword, setEditPassword] = useState("");
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState("");
@@ -138,7 +138,7 @@ export function UsersPage() {
   function startEdit(u: UserItem) {
     setEditingUser(u);
     setEditName(u.name);
-    setEditRole(u.role === "admin" ? "admin" : "viewer");
+    setEditRole(u.role === "admin" ? "admin" : u.role === "financeiro" ? "financeiro" : "viewer");
     setEditPassword("");
     setEditError("");
   }
@@ -320,9 +320,10 @@ export function UsersPage() {
               Perfil de Acesso
               <select
                 value={newRole}
-                onChange={(e) => setNewRole(e.target.value as "viewer" | "admin")}
+                onChange={(e) => setNewRole(e.target.value as "viewer" | "financeiro" | "admin")}
               >
                 <option value="viewer">Visualização (Somente leitura - Dashboards e Lotes)</option>
+                <option value="financeiro">Financeiro (Leitura + tratamento dos cancelamentos da ConectCar)</option>
                 {isMaster && <option value="admin">Administrador (Total - Compilação, Sincronização e Baixa)</option>}
               </select>
             </label>
@@ -396,7 +397,7 @@ export function UsersPage() {
                             border: `1px solid ${u.role === "admin" || u.role === "master" ? "var(--foco-red-light)" : "var(--line)"}`,
                           }}
                         >
-                          {u.role === "master" ? "ADMINISTRADOR MASTER" : u.role === "admin" ? "ADMINISTRADOR" : "VISUALIZAÇÃO"}
+                          {u.role === "master" ? "ADMINISTRADOR MASTER" : u.role === "admin" ? "ADMINISTRADOR" : u.role === "financeiro" ? "FINANCEIRO" : "VISUALIZAÇÃO"}
                         </span>
                       </td>
                       <td style={{ textAlign: "right" }}>
@@ -507,9 +508,10 @@ export function UsersPage() {
                 Perfil de Permissão
                 <select
                   value={editRole}
-                  onChange={(e) => setEditRole(e.target.value as "viewer" | "admin")}
+                  onChange={(e) => setEditRole(e.target.value as "viewer" | "financeiro" | "admin")}
                 >
                   <option value="viewer">Visualização (Somente Leitura)</option>
+                  <option value="financeiro">Financeiro (Leitura + cancelamentos da ConectCar)</option>
                   {isMaster && <option value="admin">Administrador (Acesso Total)</option>}
                 </select>
               </label>

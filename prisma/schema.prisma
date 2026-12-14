@@ -41,6 +41,7 @@ model PassagemPedagio {
   pagoEm          DateTime?
   linkPagoId      Int?
   links           LinkPagamentoPassagem[]
+  cancelamentos   CancelamentoPassagem[]
 
   @@index([numeroContrato])
   @@index([loteId])
@@ -48,7 +49,7 @@ model PassagemPedagio {
 }
 
 model LoteCobranca {
-  id                     Int                 @id @default(autoincrement())
+  id                     Int                     @id @default(autoincrement())
   numeroContrato         String
   cpfCliente             String
   nomeCliente            String?
@@ -57,14 +58,14 @@ model LoteCobranca {
   telefoneCliente        String?
   quantidadePassagens    Int
   valorTotalCentavos     Int
-  taxaCentavos           Int                 @default(0)
+  taxaCentavos           Int                     @default(0)
   valorFinalCentavos     Int
-  status                 String              @default("PENDENTE")
+  status                 String                  @default("PENDENTE")
   adyenLinkId            String?
   adyenPaymentUrl        String?
   adyenPspReference      String?
-  etapaRegua             String              @default("D0")
-  dataCriacao            DateTime            @default(now())
+  etapaRegua             String                  @default("D0")
+  dataCriacao            DateTime                @default(now())
   dataPagamento          DateTime?
   /// Como o lote foi pago: ADYEN_LINK, CARTAO, PIX, DEPOSITO, DINHEIRO, NEGOCIACAO ou OUTRO.
   formaPagamento         String?
@@ -73,11 +74,11 @@ model LoteCobranca {
   /// Quando o link de pagamento atual vence (emissão + validade configurada). A régua só tenta o débito depois disso.
   linkExpiraEm           DateTime?
   /// Soma já recebida por links que cobriram só parte das passagens (o débito e os novos links cobram o restante).
-  valorPagoCentavos      Int                 @default(0)
+  valorPagoCentavos      Int                     @default(0)
   /// Situação da régua informada pelo Coral (JSON: etapa, comunicações, débito, próxima etapa) e quando foi consultada.
   coralReguaDados        String?
   coralStatusEm          DateTime?
-  baixaManual            Boolean             @default(false)
+  baixaManual            Boolean                 @default(false)
   baixaObservacao        String?
   baixaPor               String?
   /// Cancelamento (lote gerado por engano, contestação, isenção…): motivo, observação, quem e quando.
@@ -93,6 +94,7 @@ model LoteCobranca {
   logs                   LogRegua[]
   integrationJobs        IntegrationOutbox[]
   links                  LinkPagamento[]
+  cancelamentosConectcar CancelamentoConectCar[]
 
   @@index([numeroContrato])
   @@index([status])
@@ -312,4 +314,64 @@ model Verification {
   updatedAt  DateTime? @updatedAt
 
   @@map("verifications")
+}
+
+/// Cobrança já paga que a ConectCar cancelou depois: fila de tratamento do financeiro (estorno, crédito, nova cobrança…).
+model CancelamentoConectCar {
+  id                     Int                    @id @default(autoincrement())
+  loteId                 Int
+  lote                   LoteCobranca           @relation(fields: [loteId], references: [id])
+  numeroContrato         String
+  /// Soma das passagens canceladas (sem a taxa do lote).
+  valorCentavos          Int
+  /// Categoria do motivo (ver src/lib/cancelamento-conectcar.ts) e o texto exato informado pela ConectCar.
+  motivo                 String
+  detalhe                String
+  /// Quando a ConectCar cancelou.
+  canceladoEm            DateTime
+  /// MANUAL (registrado por um usuário) ou CORAL (informado pela integração).
+  origem                 String                 @default("MANUAL")
+  registradoPor          String?
+  criadoEm               DateTime               @default(now())
+  /// PENDENTE, EM_TRATAMENTO, RESOLVIDO ou DESCARTADO (registro feito por engano).
+  status                 String                 @default("PENDENTE")
+  responsavel            String?
+  assumidoEm             DateTime?
+  /// ESTORNO_CLIENTE, CREDITO_CLIENTE, REEMITIR_COBRANCA ou SEM_ACAO.
+  tratativa              String?
+  tratativaObservacao    String?
+  protocolo              String?
+  valorDevolvidoCentavos Int?
+  resolvidoEm            DateTime?
+  resolvidoPor           String?
+  passagens              CancelamentoPassagem[]
+  eventos                CancelamentoEvento[]
+
+  @@index([status])
+  @@index([loteId])
+  @@map("cancelamentos_conectcar")
+}
+
+model CancelamentoPassagem {
+  cancelamentoId Int
+  passagemId     Int
+  cancelamento   CancelamentoConectCar @relation(fields: [cancelamentoId], references: [id], onDelete: Cascade)
+  passagem       PassagemPedagio       @relation(fields: [passagemId], references: [id])
+
+  @@id([cancelamentoId, passagemId])
+  @@map("cancelamentos_conectcar_passagens")
+}
+
+/// Histórico do tratamento: quem registrou, assumiu, resolveu ou descartou, e quando.
+model CancelamentoEvento {
+  id             Int                   @id @default(autoincrement())
+  cancelamentoId Int
+  cancelamento   CancelamentoConectCar @relation(fields: [cancelamentoId], references: [id], onDelete: Cascade)
+  quando         DateTime              @default(now())
+  usuario        String?
+  acao           String
+  detalhe        String?
+
+  @@index([cancelamentoId])
+  @@map("cancelamentos_conectcar_eventos")
 }

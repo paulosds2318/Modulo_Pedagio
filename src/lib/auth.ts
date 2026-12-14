@@ -17,11 +17,11 @@ export const auth = betterAuth({
   plugins: [admin({
     defaultRole: "viewer",
     adminRoles: ["admin", "master"],
-    roles: { admin: adminAc, master: adminAc, viewer: userAc, user: userAc },
+    roles: { admin: adminAc, master: adminAc, financeiro: userAc, viewer: userAc, user: userAc },
   })],
 });
 
-export type UserRole = "master" | "admin" | "viewer";
+export type UserRole = "master" | "admin" | "financeiro" | "viewer";
 export const MASTER_ADMIN_EMAIL = (process.env.MASTER_ADMIN_EMAIL || "paulo.marrocos@aluguefoco.com.br").trim().toLowerCase();
 export function isMasterEmail(email: string) {
   return email.trim().toLowerCase() === MASTER_ADMIN_EMAIL;
@@ -47,6 +47,7 @@ export function hasRole(session: unknown, role: UserRole): boolean {
     : "";
   if (role === "master") return userRole === "master" || email === MASTER_ADMIN_EMAIL;
   if (role === "admin") return userRole === "admin" || userRole === "master" || email === MASTER_ADMIN_EMAIL;
+  if (role === "financeiro") return userRole === "financeiro" || userRole === "admin" || userRole === "master" || email === MASTER_ADMIN_EMAIL;
   return userRole === role;
 }
 

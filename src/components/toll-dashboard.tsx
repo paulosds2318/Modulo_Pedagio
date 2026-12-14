@@ -56,6 +56,7 @@ export function TollDashboard() {
   const role = (session?.user as { role?: string } | undefined)?.role;
   const isAdmin = role === "admin" || role === "master";
   const isMaster = role === "master";
+  const isFinanceiro = isAdmin || role === "financeiro";
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [lots, setLots] = useState<Lot[]>([]);
   const [totalLots, setTotalLots] = useState(0);
@@ -331,6 +332,12 @@ export function TollDashboard() {
           <strong>Acompanhar Régua de Cobrança</strong>
           <span>Consulte o histórico de envios, links Adyen ativos e baixas manuais auditadas.</span>
         </Link>
+        {isFinanceiro && (
+          <Link className="quick-link" href="/cancelamentos">
+            <strong>Cancelamentos da ConectCar</strong>
+            <span>Cobranças já pagas que a ConectCar cancelou: fila do financeiro para estorno, crédito ou nova cobrança.</span>
+          </Link>
+        )}
         {isAdmin && (
           <Link className="quick-link" href="/usuarios">
             <strong>Gestão de Usuários</strong>

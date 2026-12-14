@@ -44,6 +44,7 @@ O Docker Compose serve para desenvolvimento e validação do container. Para o d
 - `/painel`: painel de acompanhamento por período, loja, situação e etapa, com comparação ao período anterior, gráfico, tabela por loja, funil da régua, saúde das integrações (inclui a última sincronização com o Coral) e exportação em Excel.
 - `/configuracoes/regua` (administradores): prazos da régua em dias após a emissão (padrão D+2, D+5 e D+7) e validade do link de pagamento (padrão 48 h), usados pela rotina automática.
 - `/tratamento-manual`: lotes que passaram por toda a régua sem pagamento (aviso de cobrança extrajudicial). Administradores geram o link de pagamento de um lote ou de vários de uma vez (cobrança em lote).
+- `/cancelamentos` (perfil Financeiro e administradores): fila de cobranças já pagas que a ConectCar cancelou depois, com motivo, valor e passagens. O financeiro assume o caso e registra a tratativa (estorno, crédito, nova cobrança ou sem devolução, com valor devolvido e protocolo); `/cancelamentos/[id]` mostra o caso e o histórico. O cancelamento é registrado no detalhe do lote pago (botão "Registrar cancelamento da ConectCar") ou, no futuro, pela integração com o Coral (`origem = CORAL`, mesma função `registrarCancelamento`). O lote continua pago; só o caso entra na fila.
 - `/auditoria` (somente o administrador master): registro de compilações manuais, consultas à Adyen, sincronizações manuais, exportações, alterações de prazos e de usuários.
 
 ## Integrações e contratos canônicos
@@ -84,6 +85,12 @@ Cada link é gravado com as passagens que cobre e é enviado ao Coral com a refe
   Coral" no detalhe do lote); a etapa e o encerramento por cobrança extrajudicial passam a valer no lote e alimentam o painel e o tratamento manual.
 - `POST /api/webhooks/pagamento` (Bearer `PAGAMENTO_WEBHOOK_TOKEN`): rota opcional, caso o Coral prefira avisar o módulo em vez de ser consultado.
   Corpo: `{ "reference": "LINK_<id>", "status": "PAID" | "EXPIRED" | "REFUSED", "valorCentavos" | "amount", "paidAt", "paymentMethod", "transactionId" }`.
+
+## Perfis de acesso
+
+- **master / admin:** tudo, inclusive o tratamento dos cancelamentos da ConectCar (descartar um registro é só dos administradores).
+- **financeiro:** leitura como a visualização, mais registrar e tratar os cancelamentos da ConectCar. Atribuído na Gestão de Usuários.
+- **viewer (visualização):** somente leitura.
 
 ## Configuração
 
