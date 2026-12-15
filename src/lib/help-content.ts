@@ -39,6 +39,7 @@ export const TOUR_STEPS: TourStep[] = [
   { target: "/painel", title: "Painel", text: "Indicadores do período: lotes emitidos, valor cobrado e recebido, desempenho por loja e situação da régua. Dá para exportar o relatório.", help: "painel" },
   { target: "/usuarios", title: "Usuários", text: "Cadastre analistas, defina o perfil de acesso e redefina senhas.", help: "usuarios", audience: "admin" },
   { target: "/auditoria", title: "Auditoria", text: "Quem fez o quê e quando: entradas no sistema, compilações, baixas, cancelamentos, usuários e mais.", help: "auditoria", audience: "master" },
+  { target: "sino", title: "Sino de notificações", text: "Avisa cada lote ou passagem nova que chegar, pagamentos e cada atualização da régua de cobrança. Clique para ver e marcar como lidas." },
   { target: "perfil", title: "Seu perfil e o tema", text: "Aqui ficam seus dados, a escolha entre tema claro e escuro, o tour e o botão Sair." },
   { target: "ajuda", title: "Central de ajuda", text: "Em dúvida? A ajuda explica o que cada tela faz e, principalmente, o que ela não faz. Você pode rever este tour quando quiser.", help: "" },
 ];
@@ -163,6 +164,10 @@ export const HELP_AREAS: HelpArea[] = [
 ];
 
 export const HELP_FAQ: { q: string; a: string; audience?: Audience }[] = [
+  {
+    q: "Para que serve o sino de notificações?",
+    a: "Ele avisa quando chega um lote ou uma passagem nova, quando um pagamento é confirmado e a cada atualização da régua de cobrança (link gerado, cartão aprovado ou recusado, inadimplência). O número vermelho mostra o que você ainda não viu; ao fechar a lista, tudo fica marcado como lido.",
+  },
   {
     q: "O que significam as etapas D+0, D+2, D+5 e D+7?",
     a: "É a régua de cobrança do lote. D+0: link de pagamento de 48 horas e primeira mensagem. D+2: com o link vencido, tentativa de débito no cartão. D+5: novo link e última cobrança. D+7: nova tentativa no cartão; se for recusada, o lote vira inadimplente.",

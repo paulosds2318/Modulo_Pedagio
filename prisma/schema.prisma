@@ -42,9 +42,12 @@ model PassagemPedagio {
   linkPagoId      Int?
   links           LinkPagamentoPassagem[]
   cancelamentos   CancelamentoPassagem[]
+  /// Quando a passagem chegou ao módulo.
+  criadoEm        DateTime                @default(now())
 
   @@index([numeroContrato])
   @@index([loteId])
+  @@index([criadoEm])
   @@map("passagens_pedagio")
 }
 

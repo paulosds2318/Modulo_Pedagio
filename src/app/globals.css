@@ -73,8 +73,8 @@ body {
 }
 
 .menu-nav {
-  flex: 1 1 272px;
-  max-width: 284px;
+  flex: 1 1 240px;
+  max-width: 260px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2499,4 +2499,188 @@ div.dashboard-metric:hover {
     min-width: 460px;
     max-width: 560px;
   }
+}
+
+/* ==========================================================================
+   SININHO DE NOTIFICAÇÕES
+   ========================================================================== */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bell {
+  position: relative;
+  z-index: 40;
+}
+
+.bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bell-btn:hover {
+  background: var(--line-subtle);
+  color: var(--ink);
+}
+
+.bell-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.bell-pop {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 8px;
+  width: min(24rem, calc(100vw - 2rem));
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.bell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.bell-head button {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bell-list {
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.bell-list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.bell-list li:last-child {
+  border-bottom: 0;
+}
+
+.bell-list li.novo {
+  background: var(--danger-bg);
+}
+
+.bell-list a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 400;
+}
+
+.bell-list a:hover {
+  background: var(--line-subtle);
+}
+
+.bell-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bell-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--line-subtle);
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bell-tag.passagem {
+  background: var(--foco-amber-light);
+  color: var(--foco-amber);
+}
+
+.bell-tag.lote,
+.bell-tag.regua {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.bell-tag.pagamento {
+  background: var(--foco-green-light);
+  color: var(--foco-green);
+}
+
+.bell-tag.alerta {
+  background: var(--primary);
+  color: #fff;
+}
+
+.bell-when {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bell-title {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.bell-text {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.bell-empty {
+  padding: 18px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.bell-foot {
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
 }

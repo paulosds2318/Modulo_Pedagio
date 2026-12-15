@@ -1,0 +1,101 @@
+// Notificações do sininho: monta a lista a partir do que chegou ao módulo (passagens, lotes, régua e pagamentos). Função pura, sem banco.
+
+export type TipoNotificacao = "passagem" | "lote" | "regua" | "pagamento" | "alerta";
+
+export type Notificacao = {
+  id: string;
+  tipo: TipoNotificacao;
+  titulo: string;
+  texto: string;
+  quando: string;
+  href: string;
+  novo: boolean;
+};
+
+export type FontesSino = {
+  passagens: { id: number; numeroContrato: string; valorCentavos: number; criadoEm: Date }[];
+  lotes: { id: number; numeroContrato: string; quantidadePassagens: number; valorFinalCentavos: number; dataCriacao: Date }[];
+  logs: { id: number; loteId: number; etapa: string; acao: string; resultado: string; detalhesResposta: string | null; dataHora: Date; numeroContrato: string }[];
+  pagamentos: { id: number; numeroContrato: string; valorCentavos: number; formaPagamento: string | null; dataPagamento: Date }[];
+};
+
+const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const etapaTexto = (etapa: string) => etapa.replace(/^D(\d+)$/, "D+$1");
+const BUCKET_MS = 10 * 60 * 1000;
+
+/** Só entram os registros da régua que dizem algo ao analista; o resto (templates aguardando configuração, tentativas ignoradas) é ruído. */
+export function descreverLogRegua(log: { acao: string; resultado: string; etapa: string; detalhesResposta: string | null }): { tipo: TipoNotificacao; titulo: string } | null {
+  const { acao, resultado } = log;
+  const etapa = etapaTexto(log.etapa);
+  if (acao === "CRIAR_PAY_BY_LINK" && resultado === "SUCESSO") return { tipo: "regua", titulo: `Régua ${etapa}: link de pagamento gerado` };
+  if (acao === "GERAR_NOVO_LINK" && resultado === "SUCESSO") return { tipo: "regua", titulo: `Régua ${etapa}: novo link de pagamento gerado` };
+  if (acao === "COBRAR_CARTAO" && resultado === "APROVADO") return { tipo: "regua", titulo: `Régua ${etapa}: débito no cartão aprovado` };
+  if (acao === "COBRAR_CARTAO" && resultado === "RECUSADO") return { tipo: "regua", titulo: `Régua ${etapa}: débito no cartão recusado` };
+  if (acao === "COBRAR_CARTAO" && resultado === "INCERTO") return { tipo: "alerta", titulo: `Régua ${etapa}: débito sem confirmação` };
+  if (acao === "REGUA_CORAL" && resultado === "ATUALIZADO") return { tipo: "regua", titulo: `Régua atualizada no Coral (${etapa})` };
+  if (acao === "ENCERRAR_REGUA" && resultado === "INADIMPLENTE") return { tipo: "alerta", titulo: "Régua encerrada sem pagamento (inadimplente)" };
+  if (acao === "CANCELAMENTO_CONECTCAR" && resultado === "REGISTRADO") return { tipo: "alerta", titulo: "Cancelamento da ConectCar registrado" };
+  if (acao.startsWith("ALERTA_")) return { tipo: "alerta", titulo: "Alerta na cobrança" };
+  if (resultado === "FALHA") return { tipo: "alerta", titulo: `Régua ${etapa}: falha na etapa` };
+  return null;
+}
+
+export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limite = 20): { itens: Notificacao[]; naoLidas: number } {
+  const bruto: (Omit<Notificacao, "novo"> & { data: Date })[] = [];
+
+  // Passagens que chegaram juntas (mesmo contrato, na mesma janela de 10 minutos) viram uma notificação só.
+  const grupos = new Map<string, { contrato: string; quantidade: number; valor: number; ultima: Date }>();
+  for (const p of fontes.passagens) {
+    const chave = `${p.numeroContrato}:${Math.floor(p.criadoEm.getTime() / BUCKET_MS)}`;
+    const g = grupos.get(chave) ?? { contrato: p.numeroContrato, quantidade: 0, valor: 0, ultima: p.criadoEm };
+    g.quantidade += 1;
+    g.valor += p.valorCentavos;
+    if (p.criadoEm > g.ultima) g.ultima = p.criadoEm;
+    grupos.set(chave, g);
+  }
+  for (const [chave, g] of grupos) {
+    bruto.push({
+      id: `p:${chave}`,
+      tipo: "passagem",
+      titulo: g.quantidade === 1 ? "Nova passagem recebida" : `${g.quantidade} novas passagens recebidas`,
+      texto: `Contrato ${g.contrato} · ${reais(g.valor)}`,
+      quando: g.ultima.toISOString(),
+      href: "/compilacao",
+      data: g.ultima,
+    });
+  }
+
+  for (const l of fontes.lotes) {
+    bruto.push({
+      id: `l:${l.id}`,
+      tipo: "lote",
+      titulo: `Novo lote #${l.id} gerado`,
+      texto: `Contrato ${l.numeroContrato} · ${l.quantidadePassagens} passagem(ns) · ${reais(l.valorFinalCentavos)}`,
+      quando: l.dataCriacao.toISOString(),
+      href: `/lotes/${l.id}`,
+      data: l.dataCriacao,
+    });
+  }
+
+  for (const g of fontes.logs) {
+    const d = descreverLogRegua(g);
+    if (!d) continue;
+    bruto.push({ id: `r:${g.id}`, tipo: d.tipo, titulo: d.titulo, texto: `Lote #${g.loteId} · contrato ${g.numeroContrato}`, quando: g.dataHora.toISOString(), href: `/lotes/${g.loteId}`, data: g.dataHora });
+  }
+
+  for (const p of fontes.pagamentos) {
+    bruto.push({
+      id: `g:${p.id}:${p.dataPagamento.getTime()}`,
+      tipo: "pagamento",
+      titulo: `Pagamento confirmado · lote #${p.id}`,
+      texto: `Contrato ${p.numeroContrato} · ${reais(p.valorCentavos)}`,
+      quando: p.dataPagamento.toISOString(),
+      href: `/lotes/${p.id}`,
+      data: p.dataPagamento,
+    });
+  }
+
+  bruto.sort((a, b) => b.data.getTime() - a.data.getTime());
+  const todos = bruto.map(({ data, ...resto }) => ({ ...resto, novo: desde ? data > desde : false }));
+  return { itens: todos.slice(0, limite), naoLidas: Math.min(99, todos.filter((i) => i.novo).length) };
+}

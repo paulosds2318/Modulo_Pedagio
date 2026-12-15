@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { descreverLogRegua, montarNotificacoes, type FontesSino } from "../src/lib/sino.ts";
+
+const VAZIO: FontesSino = { passagens: [], lotes: [], logs: [], pagamentos: [] };
+const t = (iso: string) => new Date(iso);
+
+test("passagens do mesmo contrato na mesma janela viram uma notificação só", () => {
+  const r = montarNotificacoes(
+    {
+      ...VAZIO,
+      passagens: [
+        { id: 1, numeroContrato: "C-1", valorCentavos: 1000, criadoEm: t("2026-12-15T10:00:10Z") },
+        { id: 2, numeroContrato: "C-1", valorCentavos: 2000, criadoEm: t("2026-12-15T10:02:00Z") },
+        { id: 3, numeroContrato: "C-2", valorCentavos: 500, criadoEm: t("2026-12-15T10:02:00Z") },
+      ],
+    },
+    null
+  );
+  assert.equal(r.itens.length, 2);
+  const c1 = r.itens.find((i) => i.texto.includes("C-1"));
+  assert.match(c1!.titulo, /2 novas passagens/);
+  assert.match(c1!.texto, /30,00/);
+  assert.equal(r.itens.find((i) => i.texto.includes("C-2"))!.titulo, "Nova passagem recebida");
+});
+
+test("só é novo o que chegou depois da última visita; sem visita, nada é novo", () => {
+  const fontes: FontesSino = {
+    ...VAZIO,
+    lotes: [
+      { id: 5, numeroContrato: "C-1", quantidadePassagens: 2, valorFinalCentavos: 6300, dataCriacao: t("2026-12-15T09:00:00Z") },
+      { id: 6, numeroContrato: "C-2", quantidadePassagens: 1, valorFinalCentavos: 1500, dataCriacao: t("2026-12-15T11:00:00Z") },
+    ],
+  };
+  const com = montarNotificacoes(fontes, t("2026-12-15T10:00:00Z"));
+  assert.equal(com.naoLidas, 1);
+  assert.deepEqual(com.itens.map((i) => [i.id, i.novo]), [["l:6", true], ["l:5", false]]);
+  assert.equal(montarNotificacoes(fontes, null).naoLidas, 0);
+});
+
+test("a lista vem do mais recente para o mais antigo, respeita o limite e mistura as fontes", () => {
+  const r = montarNotificacoes(
+    {
+      passagens: [{ id: 1, numeroContrato: "C-1", valorCentavos: 100, criadoEm: t("2026-12-15T08:00:00Z") }],
+      lotes: [{ id: 9, numeroContrato: "C-1", quantidadePassagens: 1, valorFinalCentavos: 100, dataCriacao: t("2026-12-15T09:00:00Z") }],
+      logs: [{ id: 3, loteId: 9, etapa: "D0", acao: "CRIAR_PAY_BY_LINK", resultado: "SUCESSO", detalhesResposta: null, dataHora: t("2026-12-15T09:05:00Z"), numeroContrato: "C-1" }],
+      pagamentos: [{ id: 9, numeroContrato: "C-1", valorCentavos: 100, formaPagamento: "PIX", dataPagamento: t("2026-12-15T12:00:00Z") }],
+    },
+    null,
+    3
+  );
+  assert.deepEqual(r.itens.map((i) => i.tipo), ["pagamento", "regua", "lote"]);
+  assert.equal(r.itens[1].href, "/lotes/9");
+});
+
+test("registros técnicos da régua sem significado para o analista não geram notificação", () => {
+  const ruido = [
+    { acao: "TEMPLATE_NOVA_COBRANCA", resultado: "AGUARDANDO_CONFIGURACAO" },
+    { acao: "WHATSAPP_D0", resultado: "IGNORADO" },
+    { acao: "AGUARDAR_VENCIMENTO_LINK", resultado: "AGUARDANDO" },
+    { acao: "COBRAR_CARTAO", resultado: "NAO_CONFIGURADO" },
+    { acao: "COBRAR_CARTAO_BLOQUEADO_LINK_ATIVO", resultado: "BLOQUEADO" },
+  ];
+  for (const x of ruido) assert.equal(descreverLogRegua({ ...x, etapa: "D5", detalhesResposta: null }), null, x.acao);
+});
+
+test("descreve as atualizações da régua com a etapa em D+", () => {
+  assert.equal(descreverLogRegua({ acao: "COBRAR_CARTAO", resultado: "RECUSADO", etapa: "D5", detalhesResposta: null })!.titulo, "Régua D+5: débito no cartão recusado");
+  assert.equal(descreverLogRegua({ acao: "ENCERRAR_REGUA", resultado: "INADIMPLENTE", etapa: "D10", detalhesResposta: null })!.tipo, "alerta");
+  assert.equal(descreverLogRegua({ acao: "GERAR_NOVO_LINK", resultado: "FALHA", etapa: "D7", detalhesResposta: null })!.tipo, "alerta");
+});
+
+test("o contador de não lidas não passa de 99", () => {
+  const passagens = Array.from({ length: 150 }, (_, i) => ({ id: i, numeroContrato: `C-${i}`, valorCentavos: 100, criadoEm: t("2026-12-15T10:00:00Z") }));
+  assert.equal(montarNotificacoes({ ...VAZIO, passagens }, t("2026-12-15T09:00:00Z"), 5).naoLidas, 99);
+});

@@ -7,6 +7,7 @@ import { useSession, signOut } from "@/lib/auth-client";
 import { useConfirm } from "@/components/confirm-provider";
 import { Tour, openTour } from "@/components/tour";
 import { BrandLogo } from "@/components/brand-logo";
+import { NotificationBell } from "@/components/notification-bell";
 
 type Item = { href: string; label: string; titulo?: string; icone: string };
 
@@ -186,6 +187,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="app-main">
         <header className="app-header">
           <div className="app-header-title">Gestão de pedágios</div>
+          <div className="header-right">
+            {user && <NotificationBell userId={user.id} />}
           <div className="profile" ref={caixaPerfil}>
             {user ? (
               <>
@@ -258,6 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Entrar
               </Link>
             ) : null}
+          </div>
           </div>
         </header>
         <div className="app-content">{children}</div>
