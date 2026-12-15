@@ -188,7 +188,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="app-header">
           <div className="app-header-title">Gestão de pedágios</div>
           <div className="header-right">
-            {user && <NotificationBell userId={user.id} />}
           <div className="profile" ref={caixaPerfil}>
             {user ? (
               <>
@@ -262,6 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             ) : null}
           </div>
+            {user && <NotificationBell userId={user.id} />}
           </div>
         </header>
         <div className="app-content">{children}</div>
