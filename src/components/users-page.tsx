@@ -252,7 +252,7 @@ export function UsersPage() {
       {error && <div className="notice error-notice" role="alert">{error}</div>}
       {refreshNotice && <div className="notice" role="status">{refreshNotice}</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: "24px", alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, 360px) minmax(0, 1fr)", gap: "24px", alignItems: "start" }}>
         {/* Painel de Cadastro */}
         <section className="panel" style={{ padding: "24px" }}>
           <div style={{ marginBottom: "18px" }}>
@@ -272,9 +272,9 @@ export function UsersPage() {
               className="notice"
               style={{
                 marginBottom: "16px",
-                background: "#f0fdf4",
-                borderColor: "#86efac",
-                color: "#166534",
+                background: "var(--foco-green-light)",
+                borderColor: "var(--foco-green-border)",
+                color: "var(--foco-green-text)",
                 fontSize: "12px",
               }}
             >
@@ -324,7 +324,7 @@ export function UsersPage() {
               >
                 <option value="viewer">Visualização (Somente leitura - Dashboards e Lotes)</option>
                 <option value="financeiro">Financeiro (Leitura + tratamento dos cancelamentos da ConectCar)</option>
-                {isMaster && <option value="admin">Administrador (Total - Compilação, Sincronização e Baixa)</option>}
+                {isAdmin && <option value="admin">Administrador (Total - Compilação, Sincronização e Baixa)</option>}
               </select>
             </label>
 
@@ -385,7 +385,7 @@ export function UsersPage() {
                           </span>
                         )}
                       </td>
-                      <td>{u.email}</td>
+                      <td style={{ overflowWrap: "anywhere", whiteSpace: "normal", minWidth: 150 }}>{u.email}</td>
                       <td>
                         <span
                           className="nav-badge"
@@ -420,8 +420,8 @@ export function UsersPage() {
                               style={{
                                 fontSize: "11px",
                                 padding: "4px 8px",
-                                color: "#991B1B",
-                                borderColor: "#FECACA",
+                                color: "var(--danger)",
+                                borderColor: "var(--foco-red-light)",
                               }}
                               title="Remover acesso"
                             >
@@ -465,7 +465,9 @@ export function UsersPage() {
         >
           <div
             style={{
-              background: "#fff",
+              background: "var(--bg-card)",
+              color: "var(--ink)",
+              border: "1px solid var(--line)",
               borderRadius: "14px",
               maxWidth: "440px",
               width: "100%",
@@ -475,7 +477,7 @@ export function UsersPage() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div>
-                <h3 style={{ fontSize: "17px", margin: "0 0 4px" }}>Editar Usuário</h3>
+                <h3 style={{ fontSize: "17px", margin: "0 0 4px", color: "var(--ink)" }}>Editar Usuário</h3>
                 <span style={{ fontSize: "12px", color: "var(--muted)" }}>{editingUser.email}</span>
               </div>
               <button
@@ -512,7 +514,7 @@ export function UsersPage() {
                 >
                   <option value="viewer">Visualização (Somente Leitura)</option>
                   <option value="financeiro">Financeiro (Leitura + cancelamentos da ConectCar)</option>
-                  {isMaster && <option value="admin">Administrador (Acesso Total)</option>}
+                  {isAdmin && <option value="admin">Administrador (Acesso Total)</option>}
                 </select>
               </label>
 

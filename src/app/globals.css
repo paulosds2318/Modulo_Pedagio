@@ -16,6 +16,7 @@
   --foco-green: #106B55;
   --foco-green-light: #E8F5F1;
   --foco-green-border: #A3D9C9;
+  --foco-green-text: #166534;
   --foco-amber: #D97706;
   --foco-amber-light: #FFF8EB;
   --foco-amber-border: #FDE68A;
@@ -944,18 +945,18 @@ table {
 
 th {
   text-align: left;
-  padding: 12px 14px;
+  padding: 12px 10px;
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   background: #FAFBFB;
   border-bottom: 1px solid var(--line);
 }
 
 td {
-  padding: 13px 14px;
+  padding: 13px 10px;
   border-bottom: 1px solid var(--line-subtle);
   color: var(--ink-secondary);
   font-size: 13px;
@@ -1312,6 +1313,9 @@ a:hover {
   --foco-red-light: #54272E;
   --foco-green-light: #16352F;
   --foco-green-border: #285B4F;
+  --foco-green-text: #7FD8BE;
+  --foco-green: #6FD6B8;
+  --foco-amber: #F5B14C;
   --foco-amber-light: #3B2D18;
   --foco-amber-border: #6A4B1C;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.22);
@@ -1326,6 +1330,21 @@ a:hover {
 
 :root[data-theme="dark"] body {
   color-scheme: dark;
+}
+
+/* Textos vermelhos sobre fundos escuros: tom mais claro para manter o contraste */
+:root[data-theme="dark"] .error-notice,
+:root[data-theme="dark"] .status-inadimplente {
+  color: var(--danger);
+}
+
+:root[data-theme="dark"] .status-inadimplente {
+  border-color: var(--foco-red-light);
+}
+
+:root[data-theme="dark"] .nav-badge,
+:root[data-theme="dark"] .profile-theme.on {
+  color: var(--danger);
 }
 
 :root[data-theme="dark"] .sync-panel,

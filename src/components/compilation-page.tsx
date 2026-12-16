@@ -206,7 +206,7 @@ export function CompilationPage() {
       {refreshError && <div className="notice error-notice" role="alert">{refreshError}</div>}
       {refreshNotice && <div className="notice" role="status">{refreshNotice}</div>}
       {isViewer && (
-        <div className="selection-summary" style={{ background: "#F3F4F6", borderColor: "var(--line)", color: "var(--ink-secondary)", marginBottom: "20px" }}>
+        <div className="selection-summary" style={{ background: "var(--line-subtle)", borderColor: "var(--line)", color: "var(--ink-secondary)", marginBottom: "20px" }}>
           <strong>Perfil de visualização:</strong> Compilação de lotes disponível apenas para administradores.
         </div>
       )}

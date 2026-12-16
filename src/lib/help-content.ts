@@ -137,7 +137,7 @@ export const HELP_AREAS: HelpArea[] = [
     ],
     doesNot: [
       "Não há cadastro aberto: ninguém entra sem ser criado aqui.",
-      "Somente o master cria ou altera administradores.",
+      "Um administrador pode dar o perfil de Administrador a outra pessoa, mas só o master edita ou exclui um administrador que já existe. A conta master não pode ser alterada.",
     ],
   },
   {

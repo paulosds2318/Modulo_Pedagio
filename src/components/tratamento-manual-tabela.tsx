@@ -160,11 +160,11 @@ export function TratamentoManualTabela({ lotes, isAdmin, vazio }: { lotes: LoteM
                   {l.nome || "—"}
                   <span className="subcell">CPF {l.cpf}</span>
                 </td>
-                <td>{l.telefone || "—"}</td>
+                <td style={{ whiteSpace: "normal", minWidth: 110 }}>{l.telefone || "—"}</td>
                 <td>{l.passagens}</td>
                 <td className="strong">{money(l.valorCentavos)}</td>
-                <td>{l.emitidoEm}</td>
-                <td>{l.encerradoEm ?? "—"}</td>
+                <td style={{ whiteSpace: "normal", minWidth: 100 }}>{l.emitidoEm}</td>
+                <td style={{ whiteSpace: "normal", minWidth: 100 }}>{l.encerradoEm ?? "—"}</td>
                 <td style={{ whiteSpace: "nowrap" }}>
                   {isAdmin && (
                     <button type="button" className="button secondary" disabled={gerando} onClick={() => void gerar([l.id])}>

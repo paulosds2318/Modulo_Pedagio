@@ -159,7 +159,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
                   <td>
                     <span className="dashboard-status">{ACOES_AUDITORIA[r.acao] ?? r.acao}</span>
                   </td>
-                  <td className="dashboard-wrap" style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
+                  <td className="dashboard-wrap" style={{ fontSize: 12, color: "var(--ink-secondary)", overflowWrap: "anywhere", whiteSpace: "normal" }}>
                     {detalhesLegiveis(r.detalhes)}
                   </td>
                   <td>

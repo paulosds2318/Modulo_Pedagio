@@ -102,7 +102,7 @@ export function ReguaConfigPage() {
             {CAMPOS.map(({ campo, descricao }) => (
               <label key={campo} className="filter-field" style={{ display: "grid", gap: 6 }}>
                 <span className="strong">{ROTULOS[campo]}</span>
-                <span style={{ color: "var(--muted)", fontSize: 13 }}>{descricao}</span>
+                <span style={{ color: "var(--muted)", fontSize: 13, fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>{descricao}</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   D+
                   <input
@@ -122,7 +122,7 @@ export function ReguaConfigPage() {
             ))}
             <label className="filter-field" style={{ display: "grid", gap: 6 }}>
               <span className="strong">{ROTULOS.validadeLinkHoras}</span>
-              <span style={{ color: "var(--muted)", fontSize: 13 }}>
+              <span style={{ color: "var(--muted)", fontSize: 13, fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>
                 Por quanto tempo cada link enviado ao cliente vale. A régua só tenta o débito no cartão depois que o link vence, para não haver
                 cobrança em dobro. Deve ser igual à validade configurada no Coral/Adyen.
               </span>

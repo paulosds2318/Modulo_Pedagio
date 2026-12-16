@@ -40,9 +40,6 @@ export async function POST(request: Request) {
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Dados de usuário inválidos." }, { status: 400 });
   const isMaster = hasRole(session, "master");
-  if (parsed.data.role === "admin" && !isMaster) {
-    return NextResponse.json({ error: "Somente o administrador master pode criar administradores." }, { status: 403 });
-  }
   try {
     const email = parsed.data.email.toLowerCase();
     if (isMasterEmail(email) && !isMaster) {
