@@ -1,5 +1,6 @@
 "use client";
 
+import { rotuloStatusLote } from "@/lib/status-lote";
 import { BackToHome } from "@/components/back-to-home";
 import Link from "next/link";
 import { formatCpf } from "@/lib/pii";
@@ -333,7 +334,7 @@ export function LotsPage() {
                     </td>
                     <td>
                       <span className={`status status-${l.status.toLowerCase()}`}>
-                        {l.status === "PAGO" ? "✓ PAGO" : l.status.replaceAll("_", " ")}
+                        {l.status === "PAGO" ? "✓ Pago" : rotuloStatusLote(l.status)}
                       </span>
                     </td>
                     <td>{new Date(l.dataCriacao).toLocaleDateString("pt-BR")}</td>

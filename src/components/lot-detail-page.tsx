@@ -1,4 +1,5 @@
 "use client";
+import { rotuloStatusLote } from "@/lib/status-lote";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -487,8 +488,8 @@ export function LotDetailPage() {
             </button>
           )}
           <span className={`status status-${lot.status.toLowerCase()}`}>
-            {lot.status.replaceAll("_", " ")}
-            {lot.baixaManual ? " (MANUAL)" : ""}
+            {rotuloStatusLote(lot.status)}
+            {lot.baixaManual ? " (manual)" : ""}
           </span>
         </div>
       </header>

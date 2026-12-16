@@ -899,6 +899,9 @@ h2 {
 .filter-field select,
 .fee-field input,
 .query-form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   min-height: 40px;
   padding: 9px 12px;
   border: 1px solid var(--line);
@@ -2770,4 +2773,199 @@ div.dashboard-metric:hover {
 
 .page-heading-left .greeting-date + p {
   margin: 2px 0 0;
+}
+
+/* Gestão de usuários: formulário à esquerda e lista à direita; empilha em telas mais estreitas */
+.users-grid {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .users-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Preenchimento automático do navegador: sem o fundo azul-claro, no tema escuro */
+:root[data-theme="dark"] input:-webkit-autofill,
+:root[data-theme="dark"] input:-webkit-autofill:hover,
+:root[data-theme="dark"] input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-card) inset;
+  box-shadow: 0 0 0 1000px var(--bg-card) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* ==========================================================================
+   ALINHAMENTO AO FOCOJUR: tipografia, cartões, botões, campos, tabelas e selos
+   (mesmos tamanhos, pesos, raios e espaçamentos do FocoJur)
+   ========================================================================== */
+:root {
+  --link: #C20000;
+  --link-hover: #A30000;
+}
+
+:root[data-theme="dark"] {
+  --link: #FF8080;
+  --link-hover: #FF9A9A;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: 0;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.page-heading p {
+  font-size: 15px;
+}
+
+.page-heading-left .greeting-date + p {
+  font-size: 13px;
+}
+
+/* Botões: 40px de altura, raio 10px, texto 14px em negrito forte */
+.button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.secondary {
+  background: var(--bg-card);
+  border: 1px solid var(--link);
+  color: var(--link);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--link);
+  color: var(--link-hover);
+}
+
+.refresh-icon-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+/* Cartões: raio 14px, borda sem sombra, respiro de 20px */
+.panel {
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: none;
+}
+
+.summary {
+  gap: 16px;
+}
+
+.summary article {
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+  gap: 6px;
+}
+
+.summary article:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--primary);
+}
+
+.summary article::before {
+  display: none;
+}
+
+.summary article span {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.summary article strong {
+  font-family: inherit;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.summary article small {
+  font-size: 13px;
+}
+
+/* Campos e rótulos: 14px, raio 10px; rótulo de 12px em negrito, sem caixa alta */
+.search-field,
+.filter-field,
+.fee-field {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.search-field input,
+.filter-field input,
+.filter-field select,
+.fee-field input,
+.query-form input {
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+
+/* Tabelas: texto 14px, cabeçalho 12px em caixa alta, sem faixa de fundo */
+table {
+  font-size: 14px;
+}
+
+th {
+  white-space: normal;
+  padding: 10px 12px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+}
+
+:root[data-theme="dark"] th {
+  background: transparent;
+}
+
+td {
+  padding: 12px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.subcell {
+  font-size: 12px;
+}
+
+/* Selos: 12px, negrito forte, sem caixa alta */
+.status,
+.nav-badge {
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
 }

@@ -252,7 +252,7 @@ export function UsersPage() {
       {error && <div className="notice error-notice" role="alert">{error}</div>}
       {refreshNotice && <div className="notice" role="status">{refreshNotice}</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, 360px) minmax(0, 1fr)", gap: "24px", alignItems: "start" }}>
+      <div className="users-grid">
         {/* Painel de Cadastro */}
         <section className="panel" style={{ padding: "24px" }}>
           <div style={{ marginBottom: "18px" }}>
@@ -385,7 +385,7 @@ export function UsersPage() {
                           </span>
                         )}
                       </td>
-                      <td style={{ overflowWrap: "anywhere", whiteSpace: "normal", minWidth: 150 }}>{u.email}</td>
+                      <td style={{ whiteSpace: "normal", overflowWrap: "anywhere", minWidth: 150 }}>{u.email.replace("@", "@\u200b")}</td>
                       <td>
                         <span
                           className="nav-badge"

@@ -1,5 +1,6 @@
 "use client";
 
+import { rotuloStatusLote } from "@/lib/status-lote";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OperationPanel } from "@/components/operation-panel";
@@ -291,7 +292,7 @@ export function TollDashboard() {
                     </td>
                     <td>
                       <span className={`status status-${l.status.toLowerCase()}`}>
-                        {l.status === "PAGO" ? "✓ PAGO" : l.status.replaceAll("_", " ")}
+                        {l.status === "PAGO" ? "✓ Pago" : rotuloStatusLote(l.status)}
                       </span>
                     </td>
                     <td>
