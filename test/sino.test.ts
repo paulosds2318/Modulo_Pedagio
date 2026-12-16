@@ -74,3 +74,22 @@ test("o contador de não lidas não passa de 99", () => {
   const passagens = Array.from({ length: 150 }, (_, i) => ({ id: i, numeroContrato: `C-${i}`, valorCentavos: 100, criadoEm: t("2026-12-15T10:00:00Z") }));
   assert.equal(montarNotificacoes({ ...VAZIO, passagens }, t("2026-12-15T09:00:00Z"), 5).naoLidas, 99);
 });
+
+test("alertas de lotes com pendência viram 'exige ação', sobem para o topo e entram no contador", () => {
+  const log = (id: number, loteId: number, dataHora: string) => ({ id, loteId, etapa: "D7", acao: "ENCERRAR_REGUA", resultado: "INADIMPLENTE", detalhesResposta: null, dataHora: t(dataHora), numeroContrato: `C-${loteId}` });
+  const r = montarNotificacoes(
+    {
+      ...VAZIO,
+      logs: [log(1, 10, "2026-12-10T08:00:00Z"), log(2, 11, "2026-12-10T09:00:00Z")],
+      lotes: [{ id: 12, numeroContrato: "C-12", quantidadePassagens: 1, valorFinalCentavos: 100, dataCriacao: t("2026-12-15T09:00:00Z") }],
+      lotesComPendencia: [10],
+    },
+    t("2026-12-14T00:00:00Z")
+  );
+  assert.equal(r.itens[0].id, "r:1");
+  assert.equal(r.itens[0].exigeAcao, true);
+  assert.equal(r.itens.find((i) => i.id === "r:2")!.exigeAcao, false);
+  assert.equal(r.exigemAcao, 1);
+  assert.equal(r.naoLidas, 1);
+  assert.equal(r.contador, 2);
+});

@@ -54,6 +54,12 @@ async function fetchLotes(search: string, status: string, date: string): Promise
 export function TollDashboard() {
   const { data: session } = useSession();
   const role = (session?.user as { role?: string } | undefined)?.role;
+  const primeiroNome = (session?.user?.name || "").trim().split(/\s+/)[0];
+  const agora = new Date();
+  const hora = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", hour12: false }).format(agora));
+  const periodo = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
+  const saudacao = primeiroNome ? `${periodo}, ${primeiroNome}` : periodo;
+  const dataExtensa = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "full" }).format(agora);
   const isAdmin = role === "admin" || role === "master";
   const isMaster = role === "master";
   const isFinanceiro = isAdmin || role === "financeiro";
@@ -126,10 +132,8 @@ export function TollDashboard() {
           <span className="eyebrow">
             Foco Aluguel de Carros · Módulo de Pedágios
           </span>
-          <h1>Visão Geral da Operação</h1>
-          <p>
-            Monitoramento diário de passagens, conciliação de pagamentos e esteira de cobrança.
-          </p>
+          <h1>{saudacao}</h1>
+          <p>{dataExtensa} · Visão geral da operação: passagens, pagamentos e esteira de cobrança.</p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <button

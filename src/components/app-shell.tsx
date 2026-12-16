@@ -167,6 +167,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
           <div className="menu-foot">
+            <p className="menu-sign">
+              <span className="menu-sign-brand">
+                Foco<span>Pedágios</span>
+              </span>{" "}
+              <span className="menu-sign-sub">— Gestão de pedágios</span>
+            </p>
             <Link href="/ajuda" className="nav-link" data-tour="ajuda" title="Central de ajuda" aria-current={ativo === "/ajuda" ? "page" : undefined}>
               <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>
                 <path d={ICONE.ajuda} />
@@ -261,7 +267,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             ) : null}
           </div>
-            {user && <NotificationBell userId={user.id} />}
+            {user && <NotificationBell />}
           </div>
         </header>
         <div className="app-content">{children}</div>

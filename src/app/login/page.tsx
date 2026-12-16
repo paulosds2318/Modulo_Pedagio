@@ -57,7 +57,7 @@ export default function LoginPage() {
             Passagens, lotes de cobrança, régua e cancelamentos da ConectCar em um só lugar. <em>Cada cobrança acompanhada, cada pagamento conferido.</em>
           </p>
         </div>
-        <p className="auth-brand-foot">Grupo Foco · Integrado ao Coral</p>
+        <p className="auth-brand-foot">DUO Technology · Grupo Foco</p>
       </section>
 
       <section className="auth-side">

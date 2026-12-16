@@ -253,6 +253,14 @@ model RotinaTrava {
 // Better Auth - Autenticação & Perfis (Admin e Visualização)
 // =========================================================================
 
+/// Até quando cada usuário já viu as notificações do sino (o "lido" acompanha a pessoa em qualquer navegador).
+model SinoLeitura {
+  userId  String   @id
+  vistoEm DateTime
+
+  @@map("sino_leituras")
+}
+
 model User {
   id            String   @id
   name          String

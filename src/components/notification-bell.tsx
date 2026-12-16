@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Notificacao } from "@/lib/sino";
 
 const INTERVALO_MS = 45_000;
-const chaveVisto = (userId: string) => `toll-manager-sino-visto:${userId}`;
+const LEITURA_MIN_MS = 3000;
 
 const ROTULO_TIPO: Record<Notificacao["tipo"], string> = {
   passagem: "Passagem",
@@ -25,44 +25,32 @@ function quando(iso: string) {
 
 /**
  * Sininho do topo: avisa de cada passagem ou lote que chega e de cada atualização da régua.
- * O contador mostra o que é novo desde a última vez que a pessoa olhou (guardado neste navegador, por usuário).
+ * O contador soma o que é novo desde a última leitura (guardada no banco, por usuário) e o que ainda exige ação do financeiro.
  */
-export function NotificationBell({ userId }: { userId: string }) {
+export function NotificationBell() {
   const [aberto, setAberto] = useState(false);
   const [itens, setItens] = useState<Notificacao[]>([]);
+  const [contador, setContador] = useState(0);
   const [naoLidas, setNaoLidas] = useState(0);
+  const [exigemAcao, setExigemAcao] = useState(0);
   const agoraServidor = useRef<string | null>(null);
+  const abertoEm = useRef(0);
   const caixa = useRef<HTMLDivElement>(null);
 
   const buscar = useCallback(async () => {
-    let desde = "";
     try {
-      desde = window.localStorage.getItem(chaveVisto(userId)) ?? "";
-    } catch {
-      /* sem armazenamento: tudo conta como lido */
-    }
-    try {
-      const r = await fetch(`/api/notificacoes${desde ? `?desde=${encodeURIComponent(desde)}` : ""}`, { cache: "no-store" });
+      const r = await fetch("/api/notificacoes", { cache: "no-store" });
       if (!r.ok) return;
-      const dados = (await r.json()) as { agora: string; itens: Notificacao[]; naoLidas: number };
+      const dados = (await r.json()) as { agora: string; itens: Notificacao[]; naoLidas: number; exigemAcao: number; contador: number };
       agoraServidor.current = dados.agora;
-      if (!desde) {
-        // Primeiro uso neste navegador: o que já existe não é novidade.
-        try {
-          window.localStorage.setItem(chaveVisto(userId), dados.agora);
-        } catch {
-          /* ignora */
-        }
-        setNaoLidas(0);
-        setItens(dados.itens.map((i) => ({ ...i, novo: false })));
-        return;
-      }
       setItens(dados.itens);
       setNaoLidas(dados.naoLidas);
+      setExigemAcao(dados.exigemAcao);
+      setContador(dados.contador);
     } catch {
       /* sem rede: tenta no próximo ciclo */
     }
-  }, [userId]);
+  }, []);
 
   useEffect(() => {
     const inicial = window.setTimeout(() => void buscar(), 0);
@@ -78,21 +66,21 @@ export function NotificationBell({ userId }: { userId: string }) {
     };
   }, [buscar]);
 
+  // Marca no banco até o horário da última consulta exibida. O que exige ação continua em destaque até ser tratado.
   const marcarComoLidas = useCallback(() => {
-    if (agoraServidor.current) {
-      try {
-        window.localStorage.setItem(chaveVisto(userId), agoraServidor.current);
-      } catch {
-        /* ignora */
-      }
+    const ate = agoraServidor.current;
+    if (ate) {
+      void fetch("/api/notificacoes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ate }) }).catch(() => undefined);
     }
     setNaoLidas(0);
+    setContador(exigemAcao);
     setItens((lista) => lista.map((i) => ({ ...i, novo: false })));
-  }, [userId]);
+  }, [exigemAcao]);
 
+  // Abrir e fechar de relance não conta como leitura: só marca se a lista ficou aberta por alguns segundos.
   const fechar = useCallback(() => {
     setAberto(false);
-    marcarComoLidas();
+    if (Date.now() - abertoEm.current >= LEITURA_MIN_MS) marcarComoLidas();
   }, [marcarComoLidas]);
 
   useEffect(() => {
@@ -116,21 +104,31 @@ export function NotificationBell({ userId }: { userId: string }) {
       <button
         type="button"
         className="bell-btn"
-        onClick={() => (aberto ? fechar() : setAberto(true))}
+        onClick={() => {
+          if (aberto) fechar();
+          else {
+            abertoEm.current = Date.now();
+            setAberto(true);
+          }
+        }}
         aria-expanded={aberto}
         aria-haspopup="true"
-        aria-label={naoLidas ? `Notificações: ${naoLidas} novas` : "Notificações: nenhuma nova"}
+        aria-label={contador ? `Notificações: ${contador} para ver` : "Notificações: nenhuma nova"}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
-        {naoLidas > 0 && <span className="bell-count">{naoLidas > 99 ? "99+" : naoLidas}</span>}
+        {contador > 0 && <span className="bell-count">{contador > 99 ? "99+" : contador}</span>}
       </button>
       {aberto && (
         <div role="region" aria-label="Notificações" className="bell-pop">
           <div className="bell-head">
-            <span>{naoLidas === 0 ? "Nenhuma notificação nova" : `${naoLidas} ${naoLidas === 1 ? "notificação nova" : "notificações novas"}`}</span>
+            <span>
+              {naoLidas === 0 && exigemAcao === 0
+                ? "Nenhuma notificação nova"
+                : [naoLidas > 0 ? `${naoLidas} ${naoLidas === 1 ? "nova" : "novas"}` : "", exigemAcao > 0 ? `${exigemAcao} ${exigemAcao === 1 ? "exige ação" : "exigem ação"}` : ""].filter(Boolean).join(" · ")}
+            </span>
             {naoLidas > 0 && (
               <button type="button" onClick={marcarComoLidas}>
                 Marcar como lidas
@@ -139,10 +137,10 @@ export function NotificationBell({ userId }: { userId: string }) {
           </div>
           <ul className="bell-list">
             {itens.map((i) => (
-              <li key={i.id} className={i.novo ? "novo" : ""}>
+              <li key={i.id} className={`${i.novo ? "novo" : ""} ${i.exigeAcao ? "acao" : ""}`}>
                 <Link href={i.href} onClick={fechar}>
                   <span className="bell-line">
-                    <span className={`bell-tag ${i.tipo}`}>{ROTULO_TIPO[i.tipo]}</span>
+                    <span className={`bell-tag ${i.tipo}`}>{i.exigeAcao ? "Exige ação" : ROTULO_TIPO[i.tipo]}</span>
                     <span className="bell-when">{quando(i.quando)}</span>
                   </span>
                   <span className="bell-title">{i.titulo}</span>

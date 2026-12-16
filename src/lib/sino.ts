@@ -10,6 +10,8 @@ export type Notificacao = {
   quando: string;
   href: string;
   novo: boolean;
+  /** Pendência humana em aberto (lote inadimplente ou cancelamento da ConectCar sem resolução). Fica em destaque até ser tratada. */
+  exigeAcao: boolean;
 };
 
 export type FontesSino = {
@@ -17,6 +19,8 @@ export type FontesSino = {
   lotes: { id: number; numeroContrato: string; quantidadePassagens: number; valorFinalCentavos: number; dataCriacao: Date }[];
   logs: { id: number; loteId: number; etapa: string; acao: string; resultado: string; detalhesResposta: string | null; dataHora: Date; numeroContrato: string }[];
   pagamentos: { id: number; numeroContrato: string; valorCentavos: number; formaPagamento: string | null; dataPagamento: Date }[];
+  /** Lotes que ainda têm algo para o financeiro tratar. Os avisos de atenção desses lotes ficam como "exige ação". */
+  lotesComPendencia?: number[];
 };
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -40,8 +44,9 @@ export function descreverLogRegua(log: { acao: string; resultado: string; etapa:
   return null;
 }
 
-export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limite = 20): { itens: Notificacao[]; naoLidas: number } {
-  const bruto: (Omit<Notificacao, "novo"> & { data: Date })[] = [];
+export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limite = 20): { itens: Notificacao[]; naoLidas: number; exigemAcao: number; contador: number } {
+  const pendentes = new Set(fontes.lotesComPendencia ?? []);
+  const bruto: (Omit<Notificacao, "novo" | "exigeAcao"> & { data: Date; exigeAcao?: boolean })[] = [];
 
   // Passagens que chegaram juntas (mesmo contrato, na mesma janela de 10 minutos) viram uma notificação só.
   const grupos = new Map<string, { contrato: string; quantidade: number; valor: number; ultima: Date }>();
@@ -80,7 +85,7 @@ export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limit
   for (const g of fontes.logs) {
     const d = descreverLogRegua(g);
     if (!d) continue;
-    bruto.push({ id: `r:${g.id}`, tipo: d.tipo, titulo: d.titulo, texto: `Lote #${g.loteId} · contrato ${g.numeroContrato}`, quando: g.dataHora.toISOString(), href: `/lotes/${g.loteId}`, data: g.dataHora });
+    bruto.push({ id: `r:${g.id}`, tipo: d.tipo, titulo: d.titulo, texto: `Lote #${g.loteId} · contrato ${g.numeroContrato}`, quando: g.dataHora.toISOString(), href: `/lotes/${g.loteId}`, data: g.dataHora, exigeAcao: d.tipo === "alerta" && pendentes.has(g.loteId) });
   }
 
   for (const p of fontes.pagamentos) {
@@ -95,7 +100,13 @@ export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limit
     });
   }
 
-  bruto.sort((a, b) => b.data.getTime() - a.data.getTime());
-  const todos = bruto.map(({ data, ...resto }) => ({ ...resto, novo: desde ? data > desde : false }));
-  return { itens: todos.slice(0, limite), naoLidas: Math.min(99, todos.filter((i) => i.novo).length) };
+  // O que exige ação vem primeiro (mesmo sendo mais antigo); depois, do mais recente para o mais antigo.
+  bruto.sort((a, b) => Number(!!b.exigeAcao) - Number(!!a.exigeAcao) || b.data.getTime() - a.data.getTime());
+  const todos: Notificacao[] = bruto.map(({ data, exigeAcao, ...resto }) => ({ ...resto, novo: desde ? data > desde : false, exigeAcao: !!exigeAcao }));
+  return {
+    itens: todos.slice(0, limite),
+    naoLidas: Math.min(99, todos.filter((i) => i.novo).length),
+    exigemAcao: Math.min(99, todos.filter((i) => i.exigeAcao).length),
+    contador: Math.min(99, todos.filter((i) => i.novo || i.exigeAcao).length),
+  };
 }

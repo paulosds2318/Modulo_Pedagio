@@ -2602,6 +2602,14 @@ div.dashboard-metric:hover {
   background: var(--danger-bg);
 }
 
+.bell-list li.acao {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.bell-list li.acao:not(.novo) {
+  background: var(--danger-bg);
+}
+
 .bell-list a {
   display: flex;
   flex-direction: column;
@@ -2683,4 +2691,32 @@ div.dashboard-metric:hover {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 12px;
+}
+
+/* Assinatura no rodapé do menu (mesmo padrão do FocoJur e do Portal DUO) */
+.menu-sign {
+  margin: 0;
+  padding: 0 14px 4px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.menu-sign-brand {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.menu-sign-brand span {
+  color: var(--primary);
+}
+
+.menu-sign-sub {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  html[data-menu="collapsed"] .menu-sign {
+    display: none;
+  }
 }
