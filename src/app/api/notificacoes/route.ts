@@ -11,7 +11,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const agora = new Date();
   const vistoEm = await lerMarcador(session.user.id);
-  const resultado = await listarNotificacoes(vistoEm);
+  const resultado = await listarNotificacoes(vistoEm, (session.user as { role?: string | null }).role);
   return NextResponse.json({ agora: agora.toISOString(), ...resultado }, { headers: { "Cache-Control": "no-store" } });
 }
 

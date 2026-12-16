@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { descreverLogRegua, montarNotificacoes, type FontesSino } from "../src/lib/sino.ts";
+import { descreverLogRegua, montarNotificacoes, podeVerCancelamentos, STATUS_CANCELAMENTO_ABERTO, unicosPorLoteEAcao, type FontesSino } from "../src/lib/sino.ts";
 
 const VAZIO: FontesSino = { passagens: [], lotes: [], logs: [], pagamentos: [] };
 const t = (iso: string) => new Date(iso);
@@ -92,4 +92,49 @@ test("alertas de lotes com pendência viram 'exige ação', sobem para o topo e 
   assert.equal(r.exigemAcao, 1);
   assert.equal(r.naoLidas, 1);
   assert.equal(r.contador, 2);
+});
+
+test("visualizador não recebe avisos de cancelamento da ConectCar; o financeiro recebe", () => {
+  const fontes: FontesSino = {
+    ...VAZIO,
+    logs: [
+      { id: 1, loteId: 10, etapa: "D0", acao: "CANCELAMENTO_CONECTCAR", resultado: "REGISTRADO", detalhesResposta: null, dataHora: t("2026-12-15T10:00:00Z"), numeroContrato: "C-10" },
+      { id: 2, loteId: 11, etapa: "D7", acao: "ENCERRAR_REGUA", resultado: "INADIMPLENTE", detalhesResposta: null, dataHora: t("2026-12-15T11:00:00Z"), numeroContrato: "C-11" },
+    ],
+    lotesComPendencia: [10, 11],
+  };
+  const financeiro = montarNotificacoes(fontes, null, 20, true);
+  const visualizador = montarNotificacoes(fontes, null, 20, false);
+  assert.equal(financeiro.itens.length, 2);
+  assert.deepEqual(visualizador.itens.map((i) => i.id), ["r:2"]);
+  assert.equal(visualizador.exigemAcao, 1);
+  assert.equal(podeVerCancelamentos("viewer"), false);
+  assert.equal(podeVerCancelamentos(undefined), false);
+  for (const r of ["financeiro", "admin", "master"]) assert.equal(podeVerCancelamentos(r), true, r);
+});
+
+test("cancelamento descartado ou resolvido não conta como pendência", () => {
+  assert.deepEqual(STATUS_CANCELAMENTO_ABERTO, ["PENDENTE", "EM_TRATAMENTO"]);
+  assert.equal(STATUS_CANCELAMENTO_ABERTO.includes("DESCARTADO"), false);
+  assert.equal(STATUS_CANCELAMENTO_ABERTO.includes("RESOLVIDO"), false);
+});
+
+test("avisos antigos de lotes pendentes: só o mais recente de cada lote e ação", () => {
+  const r = unicosPorLoteEAcao([
+    { loteId: 1, acao: "ENCERRAR_REGUA", id: 3 },
+    { loteId: 1, acao: "ENCERRAR_REGUA", id: 2 },
+    { loteId: 1, acao: "CANCELAMENTO_CONECTCAR", id: 1 },
+    { loteId: 2, acao: "ENCERRAR_REGUA", id: 0 },
+  ]);
+  assert.deepEqual(r.map((x) => x.id), [3, 1, 0]);
+});
+
+test("aviso antigo de lote ainda pendente aparece como exige ação, sem contar como novo", () => {
+  const r = montarNotificacoes(
+    { ...VAZIO, logs: [{ id: 7, loteId: 5, etapa: "D7", acao: "ENCERRAR_REGUA", resultado: "INADIMPLENTE", detalhesResposta: null, dataHora: t("2026-11-01T10:00:00Z"), numeroContrato: "C-5" }], lotesComPendencia: [5] },
+    t("2026-12-15T00:00:00Z")
+  );
+  assert.equal(r.itens[0].exigeAcao, true);
+  assert.equal(r.itens[0].novo, false);
+  assert.equal(r.contador, 1);
 });

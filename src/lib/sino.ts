@@ -23,6 +23,25 @@ export type FontesSino = {
   lotesComPendencia?: number[];
 };
 
+/** Situações de um cancelamento da ConectCar que ainda pedem ação do financeiro (resolvido e descartado não pedem). */
+export const STATUS_CANCELAMENTO_ABERTO = ["PENDENTE", "EM_TRATAMENTO"];
+
+/** Cancelamentos da ConectCar são do financeiro: visualizador não recebe esses avisos (a tela é restrita). */
+export function podeVerCancelamentos(role: string | null | undefined) {
+  return role === "financeiro" || role === "admin" || role === "master";
+}
+
+/** Mantém só o registro mais recente de cada lote e ação (a lista já vem do mais recente para o mais antigo). */
+export function unicosPorLoteEAcao<T extends { loteId: number; acao: string }>(logs: T[]): T[] {
+  const vistos = new Set<string>();
+  return logs.filter((l) => {
+    const chave = `${l.loteId}:${l.acao}`;
+    if (vistos.has(chave)) return false;
+    vistos.add(chave);
+    return true;
+  });
+}
+
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const etapaTexto = (etapa: string) => etapa.replace(/^D(\d+)$/, "D+$1");
 const BUCKET_MS = 10 * 60 * 1000;
@@ -44,7 +63,7 @@ export function descreverLogRegua(log: { acao: string; resultado: string; etapa:
   return null;
 }
 
-export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limite = 20): { itens: Notificacao[]; naoLidas: number; exigemAcao: number; contador: number } {
+export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limite = 20, verCancelamentos = true): { itens: Notificacao[]; naoLidas: number; exigemAcao: number; contador: number } {
   const pendentes = new Set(fontes.lotesComPendencia ?? []);
   const bruto: (Omit<Notificacao, "novo" | "exigeAcao"> & { data: Date; exigeAcao?: boolean })[] = [];
 
@@ -83,6 +102,7 @@ export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limit
   }
 
   for (const g of fontes.logs) {
+    if (!verCancelamentos && g.acao === "CANCELAMENTO_CONECTCAR") continue;
     const d = descreverLogRegua(g);
     if (!d) continue;
     bruto.push({ id: `r:${g.id}`, tipo: d.tipo, titulo: d.titulo, texto: `Lote #${g.loteId} · contrato ${g.numeroContrato}`, quando: g.dataHora.toISOString(), href: `/lotes/${g.loteId}`, data: g.dataHora, exigeAcao: d.tipo === "alerta" && pendentes.has(g.loteId) });
