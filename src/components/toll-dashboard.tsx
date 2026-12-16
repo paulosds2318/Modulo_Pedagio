@@ -133,7 +133,8 @@ export function TollDashboard() {
             Foco Aluguel de Carros · Módulo de Pedágios
           </span>
           <h1>{saudacao}</h1>
-          <p>{dataExtensa} · Visão geral da operação: passagens, pagamentos e esteira de cobrança.</p>
+          <p className="greeting-date">{dataExtensa}</p>
+          <p>Acompanhe as passagens, os pagamentos e a esteira de cobrança da operação.</p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <button

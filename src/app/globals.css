@@ -239,9 +239,24 @@ body {
     max-width: 80px;
   }
   html[data-menu="collapsed"] .nav-label,
-  html[data-menu="collapsed"] .menu-group,
-  html[data-menu="collapsed"] .brand-name {
+  html[data-menu="collapsed"] .menu-group {
     display: none;
+  }
+  html[data-menu="collapsed"] .menu-brand {
+    padding: 0 4px;
+  }
+  html[data-menu="collapsed"] .menu-brand .brand-logo {
+    flex-direction: column;
+    gap: 5px;
+  }
+  html[data-menu="collapsed"] .menu-brand .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+  html[data-menu="collapsed"] .menu-brand .brand-name {
+    font-size: 11px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
   html[data-menu="collapsed"] .nav-link,
   html[data-menu="collapsed"] .menu-foot-btn {
@@ -2693,12 +2708,13 @@ div.dashboard-metric:hover {
   font-size: 12px;
 }
 
-/* Assinatura no rodapé do menu (mesmo padrão do FocoJur e do Portal DUO) */
+/* Assinatura no rodapé do menu (mesmo padrão do FocoJur e do Portal DUO): sempre em uma linha só */
 .menu-sign {
   margin: 0;
   padding: 0 14px 4px;
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.4;
+  white-space: nowrap;
 }
 
 .menu-sign-brand {
@@ -2710,6 +2726,10 @@ div.dashboard-metric:hover {
   color: var(--primary);
 }
 
+:root[data-theme="dark"] .menu-sign-brand span {
+  color: #FF8080;
+}
+
 .menu-sign-sub {
   color: var(--soft);
   font-weight: 700;
@@ -2719,4 +2739,16 @@ div.dashboard-metric:hover {
   html[data-menu="collapsed"] .menu-sign {
     display: none;
   }
+}
+
+/* Saudação da tela inicial (mesmo estilo do FocoJur): data em destaque e descrição abaixo */
+.page-heading-left .greeting-date {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.page-heading-left .greeting-date + p {
+  margin: 2px 0 0;
 }
