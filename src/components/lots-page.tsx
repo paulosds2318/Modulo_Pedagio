@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "./toast";
 
 import { rotuloStatusLote } from "@/lib/status-lote";
 import { BackToHome } from "@/components/back-to-home";
@@ -52,7 +53,7 @@ export function LotsPage() {
   const [dataFim, setDataFim] = useState("");
 
   const [error, setError] = useState("");
-  const [refreshNotice, setRefreshNotice] = useState("");
+  const setRefreshNotice = (texto: string) => { if (texto) toast.sucesso(texto); };
   const [loading, setLoading] = useState(true);
 
   const fetchLots = useCallback(
@@ -195,7 +196,6 @@ export function LotsPage() {
       </header>
 
       {error && <div className="notice error-notice" role="alert">{error}</div>}
-      {refreshNotice && <div className="notice" role="status">{refreshNotice}</div>}
 
       <section className="panel" style={{ padding: "20px 24px" }}>
         {/* Formulário de Busca e Filtros */}

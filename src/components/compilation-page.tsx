@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "./toast";
 
 import { BackToHome } from "@/components/back-to-home";
 import Link from "next/link";
@@ -52,7 +53,7 @@ export function CompilationPage() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [refreshNotice, setRefreshNotice] = useState("");
+  const setRefreshNotice = (texto: string) => { if (texto) toast.sucesso(texto); };
   const [refreshError, setRefreshError] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [syncDe, setSyncDe] = useState("");
@@ -204,7 +205,6 @@ export function CompilationPage() {
         </div>
       )}
       {refreshError && <div className="notice error-notice" role="alert">{refreshError}</div>}
-      {refreshNotice && <div className="notice" role="status">{refreshNotice}</div>}
       {isViewer && (
         <div className="selection-summary" style={{ background: "var(--line-subtle)", borderColor: "var(--line)", color: "var(--ink-secondary)", marginBottom: "20px" }}>
           <strong>Perfil de visualização:</strong> Compilação de lotes disponível apenas para administradores.

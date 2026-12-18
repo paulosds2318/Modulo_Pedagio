@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "./toast";
 
 import { rotuloStatusLote } from "@/lib/status-lote";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export function TollDashboard() {
   const [lots, setLots] = useState<Lot[]>([]);
   const [totalLots, setTotalLots] = useState(0);
   const [error, setError] = useState("");
-  const [refreshNotice, setRefreshNotice] = useState("");
+  const setRefreshNotice = (texto: string) => { if (texto) toast.sucesso(texto); };
   const [loading, setLoading] = useState(true);
   const [listLoading, setListLoading] = useState(true);
   const [panelKey, setPanelKey] = useState(0);
@@ -158,7 +159,6 @@ export function TollDashboard() {
       </header>
 
       {error && <div className="notice error-notice" role="alert">{error}</div>}
-      {refreshNotice && <div className="notice" role="status">{refreshNotice}</div>}
 
       <section className="summary">
         <article>

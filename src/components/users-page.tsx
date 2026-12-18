@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "./toast";
 
 import { BackToHome } from "@/components/back-to-home";
 import { useEffect, useState } from "react";
@@ -25,7 +26,7 @@ export function UsersPage() {
   const [users, setUsers] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [refreshNotice, setRefreshNotice] = useState("");
+  const setRefreshNotice = (texto: string) => { if (texto) toast.sucesso(texto); };
 
   // Formulário de Cadastro / Criação
   const [name, setName] = useState("");
@@ -250,7 +251,6 @@ export function UsersPage() {
       </header>
 
       {error && <div className="notice error-notice" role="alert">{error}</div>}
-      {refreshNotice && <div className="notice" role="status">{refreshNotice}</div>}
 
       <div className="users-grid">
         {/* Painel de Cadastro */}
