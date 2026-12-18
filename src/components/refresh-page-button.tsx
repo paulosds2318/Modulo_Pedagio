@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "./toast";
 
 export function RefreshPageButton() {
   const router = useRouter();
@@ -12,7 +13,10 @@ export function RefreshPageButton() {
     setRefreshing(true);
     window.dispatchEvent(new Event("app:refresh"));
     router.refresh();
-    window.setTimeout(() => setRefreshing(false), 900);
+    window.setTimeout(() => {
+      setRefreshing(false);
+      toast.sucesso("Dados atualizados.");
+    }, 900);
   }
 
   return (
