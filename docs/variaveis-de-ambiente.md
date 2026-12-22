@@ -36,10 +36,9 @@ A integração recebe do Coral de 1 a 500 passagens por chamada. Cada registro d
 
 | Variável | O que configura | Quando usar |
 |---|---|---|
-| **CORAL_TOLL_DATA_URL** | URL do endpoint `GET /api/fleet/management/tag/public/events/conectcar/toll-data` do Coral. Pode ser só a base, como `https://homologservicescoral.aluguefoco.com.br`. | Liga a sincronização manual e no cron. Sem ela, a sincronização fica desligada. |
-| **CORAL_TOLL_DATA_TOKEN** | Token fixo fornecido pelo Coral para a consulta de passagens, enviado como `Authorization: Bearer <token>`. | Opcional. Quando preenchido, o módulo não faz login; se o Coral recusar (401), a sincronização falha com aviso. Vazio, usa o login abaixo. |
-| **CORAL_TOLL_DATA_LOGIN** / **CORAL_TOLL_DATA_PASSWORD** | Credenciais do `POST /api/auth/login` na mesma origem da URL acima. | Opcionais; quando ausentes, usa `CORAL_PAY_BY_LINK_LOGIN` e `CORAL_PAY_BY_LINK_PASSWORD`. |
-| **CORAL_TOLL_DATA_LOOKBACK_DAYS** | Janela de dias enviada como `startDate`/`endDate` (`AAAA-MM-DD`). | Opcional; padrão 7, máximo 31 (limite do Coral). O Coral exige `startDate` e `endDate` juntos. |
+| **CORAL_PAY_BY_LINK_BASE_URL** / **CORAL_PAY_BY_LINK_LOGIN** / **CORAL_PAY_BY_LINK_PASSWORD** | Base do Coral e credenciais da integração. Servem a todas as rotas de pedágio (`POST /api/auth/login`, `GET /toll-passages`, `POST /toll/links`, `GET /toll/payments`, `GET /toll/collections`). | Sem login e senha a sincronização, a criação de links e a consulta de pagamentos ficam desligadas. Use um usuário só para a integração em cada ambiente (um novo login do mesmo usuário invalida o token anterior) e peça ao time do Coral a permissão `TOLL_PASSAGE_INTEGRATION`. Fora de produção só aceita o Coral de homologação. |
+| **CORAL_TOLL_DATA_LOOKBACK_DAYS** | Quantos dias para trás a primeira sincronização de passagens olha (depois disso a consulta é incremental, por `updatedSince`). | Opcional; padrão 7, máximo 31. Também limita o período informado à mão (`startDate`/`endDate`, até 31 dias). |
+| **CORAL_CONSULTA_INICIAL_DIAS** | Quantos dias para trás a primeira consulta de pagamentos e de régua olha. | Opcional; padrão 30, máximo 365. |
 
 A resposta deve seguir o mesmo contrato de `POST /api/passagens` (os 10 campos obrigatórios, `valorCentavos` inteiro, `dataHora` ISO 8601 com fuso e CPF somente dígitos). Registros fora do contrato são rejeitados individualmente e listados na resposta da sincronização. O `idCoral` é usado sem alteração, então reenvios pelos dois caminhos não duplicam passagens.
 
@@ -59,9 +58,9 @@ A resposta deve seguir o mesmo contrato de `POST /api/passagens` (os 10 campos o
 | Variável | O que configura | Quando usar |
 |---|---|---|
 | **CORAL_WALLET_ENCODE** | Chave de criptografia (AES-256) do payload do débito no cartão salvo, pelo Coral (`/wallet-payment`). | Obrigatória para o débito automático do D+2 e do D+7; sem ela o débito não é tentado e a régua segue. Pedir ao time do Coral; use o valor do ambiente certo (homologação ou produção). Nunca publique. |
-| **CORAL_PAYMENT_STATUS_URL** | URL da consulta de pagamento e de situação da régua no Coral (`GET …?references=LINK_1,LINK_2`). O módulo consulta de forma agendada e sob demanda no lote. | Sem ela a consulta fica desligada e a baixa pelo link só acontece por baixa manual. Fora de produção só aceita endereço de homologação. Contrato provisório: ver README. |
-| **REGUA_EXECUTOR** | Quem executa a régua de cobrança: `modulo` (padrão) ou `coral`. | Com `coral` o módulo não envia comunicações, não debita nem gera links novos pela régua: só acompanha e exibe a etapa informada pelo Coral. Mude somente quando o Coral confirmar que assumiu a régua. |
-| **PAGAMENTO_WEBHOOK_TOKEN** | Segredo Bearer da rota opcional `POST /api/webhooks/pagamento`, para o caso de o Coral preferir avisar o módulo. | Opcional. O fluxo principal é o módulo consultar o Coral (`CORAL_PAYMENT_STATUS_URL`). Sem o token, a rota responde 503. |
+| **REGUA_EXECUTOR** | Quem executa a régua de cobrança: `coral` (padrão) ou `modulo`. | Com o Coral (D0/D2/D5/D7, a cada 15 minutos, com links, débito no cartão, WhatsApp e e-mail) o módulo não envia comunicações, não debita nem cria o link do D0: só acompanha e exibe a etapa, os links e as mensagens vindos do Coral. `modulo` religa a régua própria do módulo; não use as duas ao mesmo tempo, para o cliente não receber cobrança em dobro. |
+| **CORAL_REGUA_CONSULTA** | `false` desliga a consulta da régua (`GET /toll/collections`); só pagamentos e links continuam. | Opcional; padrão ligada. Se a rota falhar, a consulta de pagamentos segue e o motivo aparece no resumo da rotina (`reguaErro`). Sem a consulta da régua, o módulo não vê a etapa nem o fim da régua sem pagamento (tratamento manual). |
+| **PAGAMENTO_WEBHOOK_TOKEN** | Segredo Bearer da rota opcional `POST /api/webhooks/pagamento`, para o caso de o Coral preferir avisar o módulo. | Opcional. O fluxo principal é o módulo consultar o Coral (`GET /toll/payments` do Coral). Sem o token, a rota responde 503. |
 
 ## WhatsApp
 

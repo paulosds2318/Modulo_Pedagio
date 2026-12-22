@@ -79,6 +79,11 @@ export function limparTokenCoral() {
   cachedToken = null;
 }
 
+/** O Coral pode devolver um token novo ao lado de data; a partir daí é ele que vale. */
+export function definirTokenCoral(token: string) {
+  cachedToken = token;
+}
+
 export async function loginToCoral(force = false): Promise<string> {
   if (cachedToken && !force) return cachedToken;
   if (tokenRequest && !force) return tokenRequest;

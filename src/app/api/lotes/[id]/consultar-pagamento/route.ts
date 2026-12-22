@@ -18,7 +18,7 @@ export async function POST(request: Request, context: RouteContext) {
   const id = Number((await context.params).id);
   if (!Number.isSafeInteger(id) || id <= 0) return NextResponse.json({ error: "ID de lote inválido." }, { status: 400 });
   if (!urlStatusCoral()) {
-    return NextResponse.json({ error: "A consulta de pagamento no Coral ainda não foi configurada (CORAL_PAYMENT_STATUS_URL)." }, { status: 409 });
+    return NextResponse.json({ error: "A consulta de pagamento no Coral ainda não foi configurada (Credenciais do Coral não configuradas (CORAL_PAY_BY_LINK_LOGIN e CORAL_PAY_BY_LINK_PASSWORD))." }, { status: 409 });
   }
 
   try {

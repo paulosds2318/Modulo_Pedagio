@@ -25,6 +25,7 @@ export async function GET(request: Request) {
 
   const where = {
     loteId: null,
+    canceladaEm: null,
     ...(de || ate ? { dataHora: saoPauloDateRange(de || undefined, ate || undefined) } : {}),
     ...(search
       ? {

@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     }
   }
   if (!tollDataUrl()) {
-    return NextResponse.json({ error: "Sincronização com o Coral não configurada (CORAL_TOLL_DATA_URL)." }, { status: 503 });
+    return NextResponse.json({ error: "Sincronização com o Coral não configurada (Credenciais do Coral não configuradas (CORAL_PAY_BY_LINK_LOGIN e CORAL_PAY_BY_LINK_PASSWORD))." }, { status: 503 });
   }
 
   // Corpo opcional {startDate, endDate} (AAAA-MM-DD, até 31 dias); sem corpo, usa os últimos N dias.

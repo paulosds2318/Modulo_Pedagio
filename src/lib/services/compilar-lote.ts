@@ -6,6 +6,7 @@ export async function compilarLote(passagemIds: number[], taxaCentavos = 0) {
     const passages = await tx.passagemPedagio.findMany({ where: { id: { in: passagemIds } } });
     if (passages.length !== passagemIds.length) throw new Error("NOT_FOUND");
     if (passages.some((p) => p.loteId !== null)) throw new Error("ALREADY_BILLED");
+    if (passages.some((p) => p.canceladaEm !== null)) throw new Error("CANCELLED");
     if (new Set(passages.map((p) => p.numeroContrato)).size !== 1 || new Set(passages.map((p) => p.cpfCliente)).size !== 1) {
       throw new Error("MIXED_CONTRACTS");
     }
@@ -33,7 +34,7 @@ export async function compilarLote(passagemIds: number[], taxaCentavos = 0) {
       data: [{ loteId: newLot.id, tipo: "ADYEN_LINK_D0" }, { loteId: newLot.id, tipo: "WHATSAPP_D0" }],
     });
     const linked = await tx.passagemPedagio.updateMany({
-      where: { id: { in: passagemIds }, loteId: null },
+      where: { id: { in: passagemIds }, loteId: null, canceladaEm: null },
       data: { loteId: newLot.id },
     });
     if (linked.count !== passages.length) throw new Error("RACE_CONDITION");

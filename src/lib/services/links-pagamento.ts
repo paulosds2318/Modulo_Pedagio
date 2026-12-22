@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
-import { createPaymentLink } from "@/lib/adyen";
+import { criarLinkTollCoral } from "@/lib/services/coral-links";
+import { consultarContatoCliente } from "@/lib/services/coral-pay-by-link";
 import { obterPrazosRegua } from "@/lib/services/config-regua";
 import { vencimentoLink } from "@/lib/regua-config";
 import {
@@ -38,19 +39,22 @@ export async function gerarLinkPagamento(input: {
   logAcao?: string;
   detalhe?: string;
 }) {
-  const lote = await db.loteCobranca.findUnique({ where: { id: input.loteId }, include: { passagens: { select: { id: true, valorCentavos: true, statusPagamento: true } } } });
+  const lote = await db.loteCobranca.findUnique({ where: { id: input.loteId }, include: { passagens: { select: { id: true, idCoral: true, valorCentavos: true, statusPagamento: true, canceladaEm: true } } } });
   if (!lote) throw new ErroLink("Lote não encontrado.", 404);
   if (!STATUS_LOTE_COBRAVEL.includes(lote.status)) {
     throw new ErroLink("Só é possível gerar link para lotes em régua ou em tratamento manual.", 409);
   }
-  const escolha = selecionarPassagens(lote.passagens, input.passagemIds);
+  // Passagem cancelada pelo provedor não entra em link.
+  const cobraveis = lote.passagens.filter((p) => !p.canceladaEm);
+  const escolha = selecionarPassagens(cobraveis, input.passagemIds);
   if (!escolha.ok) throw new ErroLink(escolha.erro, 400);
+  // Estimativa até o Coral responder: a taxa e o total definitivos vêm do Coral (amountCents do link criado).
   const valor = valorDoLink(escolha.selecionadas, escolha.cobreTudo, lote.taxaCentavos);
   if (valor <= 0) throw new ErroLink("Valor do link deve ser maior que zero.", 400);
   const ids = escolha.selecionadas.map((p) => p.id).sort((a, b) => a - b);
 
   const recentes = await db.linkPagamento.findMany({
-    where: { loteId: lote.id, status: "ATIVO", valorCentavos: valor, criadoEm: { gte: new Date(Date.now() - REUTILIZAR_MS) } },
+    where: { loteId: lote.id, status: "ATIVO", criadoEm: { gte: new Date(Date.now() - REUTILIZAR_MS) } },
     include: { passagens: { select: { passagemId: true } } },
   });
   const igual = recentes.find((l) => l.passagens.length === ids.length && l.passagens.every((p) => ids.includes(p.passagemId)));
@@ -77,22 +81,31 @@ export async function gerarLinkPagamento(input: {
   });
 
   try {
-    const rental = await db.contratoLocacao.findUnique({ where: { numeroContrato: lote.numeroContrato }, select: { dataRetirada: true } });
-    const criado = await createPaymentLink(lote.id, valor, lote.numeroContrato, lote.cpfCliente, rental?.dataRetirada, undefined, {
-      reference: referenciaDoLink(registro.id),
+    const idCoral = new Map(lote.passagens.map((p) => [p.id, p.idCoral]));
+    const criado = await criarLinkTollCoral({
       idempotencyKey: `foco-toll-link-${registro.id}`,
+      externalReference: referenciaDoLink(registro.id),
+      passageIds: ids.map((id) => idCoral.get(id)!),
+      validadeHoras: validadeLinkHoras,
     });
-    if (!criado?.url) throw new Error("A API não retornou a URL do link.");
-    const link = await db.linkPagamento.update({ where: { id: registro.id }, data: { url: criado.url, linkIdExterno: criado.id ?? null, status: "ATIVO" } });
+    const vencimento = criado.expiresAt ?? expiraEm;
+    const link = await db.linkPagamento.update({
+      where: { id: registro.id },
+      data: { url: criado.url, linkIdExterno: String(criado.linkId), valorCentavos: criado.valorCentavos, expiraEm: vencimento, status: "ATIVO" },
+    });
+    // Contato do cliente (nome e telefone) vem do contrato; falha aqui não impede o link.
+    const contato = !lote.nomeCliente || !lote.telefoneContato ? await consultarContatoCliente(lote.numeroContrato).catch(() => null) : null;
+    // Link que cobre todas as passagens, sem pagamento parcial anterior: o lote passa a mostrar o total (com a taxa) do Coral.
+    const totalDoCoral = escolha.cobreTudo && lote.valorPagoCentavos === 0 && criado.passagensCentavos === lote.valorTotalCentavos;
     await db.loteCobranca.update({
       where: { id: lote.id },
       data: {
-        adyenLinkId: criado.id ?? null,
+        adyenLinkId: criado.paymentLinkId,
         adyenPaymentUrl: criado.url,
-        linkExpiraEm: expiraEm,
-        ...(criado.nomeCliente ? { nomeCliente: criado.nomeCliente } : {}),
-        ...(criado.telefoneContato ? { telefoneContato: criado.telefoneContato } : {}),
-        ...(criado.email ? { emailCliente: criado.email } : {}),
+        linkExpiraEm: vencimento,
+        ...(totalDoCoral ? { taxaCentavos: criado.taxaCentavos, valorFinalCentavos: lote.valorTotalCentavos + criado.taxaCentavos } : {}),
+        ...(contato?.nome && !lote.nomeCliente ? { nomeCliente: contato.nome } : {}),
+        ...(contato?.telefone && !lote.telefoneContato ? { telefoneContato: contato.telefone } : {}),
       },
     });
     await db.logRegua.create({
@@ -102,7 +115,7 @@ export async function gerarLinkPagamento(input: {
         acao: logAcao,
         canal: "Coral/Foco",
         resultado: "SUCESSO",
-        detalhesResposta: `${input.detalhe ?? (input.usuario ? `Link gerado por ${input.usuario}.` : "Link gerado.")} Link ${link.id}: ${money(valor)} para ${ids.length === lote.passagens.length ? "todas as" : `${ids.length} de ${lote.passagens.length}`} passagens (${ids.map((i) => `#${i}`).join(", ")}).`.slice(0, 1000),
+        detalhesResposta: `${input.detalhe ?? (input.usuario ? `Link gerado por ${input.usuario}.` : "Link gerado.")} Link ${link.id}: ${money(criado.valorCentavos)} (taxa do Coral ${money(criado.taxaCentavos)}) para ${ids.length === lote.passagens.length ? "todas as" : `${ids.length} de ${lote.passagens.length}`} passagens (${ids.map((i) => `#${i}`).join(", ")}).`.slice(0, 1000),
       },
     });
     return { link, reutilizado: false };

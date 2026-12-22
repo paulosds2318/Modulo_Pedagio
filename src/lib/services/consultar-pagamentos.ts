@@ -1,59 +1,58 @@
 import type { LinkPagamento } from "@prisma/client";
 import { db } from "@/lib/db";
-import { loginToCoral, limparTokenCoral } from "@/lib/services/coral-pay-by-link";
-import { aplicarPagamentoLink, aplicarPagamentoLoteLegado } from "@/lib/services/links-pagamento";
-import { STATUS_LOTE_COBRAVEL, referenciaDoLink } from "@/lib/links-pagamento";
-import { lerRespostaStatus, reguaExecutadaPeloCoral, type ItemStatusCoral, type ReguaCoral } from "@/lib/status-coral";
+import { ROTAS_CORAL, chamarCoral, coralConfigurado } from "@/lib/services/coral-api";
+import { resolverBaseCoral } from "@/lib/services/coral-pay-by-link";
+import { gravarCursor, lerCursor } from "@/lib/services/cursor-coral";
+import { aplicarPagamentoLink } from "@/lib/services/links-pagamento";
+import { lerCobrancas, lerPagamentos, type CobrancaCoral, type PagamentoCoral } from "@/lib/coral-rotas";
+import { STATUS_LOTE_COBRAVEL } from "@/lib/links-pagamento";
+import { reguaExecutadaPeloCoral, type ReguaCoral } from "@/lib/status-coral";
 
-const POR_CHAMADA = 50;
-const POR_BLOCO = 200;
-/** Teto por execução: a rotina roda de hora em hora, o restante entra na rodada seguinte. */
-const MAX_ATIVOS = 5000;
-const MAX_EXPIRADOS = 500;
-const MAX_LEGADOS = 200;
-const REGUA_DESATUALIZADA_MS = 30 * 60_000;
+const PAGE_SIZE = 500;
+const MAX_PAGES = 50;
+/** Ids por chamada nos filtros em lista (linkIds, passageIds): mantém a URL curta. */
+const POR_CHAMADA = 100;
+const MAX_VENCIDOS = 500;
+const DIA = 24 * 60 * 60_000;
 
-/** URL da consulta de pagamento e de régua do Coral (CORAL_PAYMENT_STATUS_URL). Sem ela, a consulta fica desligada. */
+/** URL da rota de pagamentos do Coral, ou null (consulta desligada) quando faltam login e senha do Coral. */
 export function urlStatusCoral(): string | null {
-  return process.env.CORAL_PAYMENT_STATUS_URL?.trim() || null;
+  if (!coralConfigurado()) return null;
+  try {
+    return `${resolverBaseCoral()}${ROTAS_CORAL.pagamentos}`;
+  } catch {
+    return null;
+  }
 }
 
-async function consultarChamada(url: URL, referencias: string[]): Promise<ItemStatusCoral[]> {
-  const alvo = new URL(url);
-  alvo.searchParams.set("references", referencias.join(","));
-  for (let tentativa = 0; tentativa < 2; tentativa++) {
-    const token = await loginToCoral(tentativa > 0);
-    const resposta = await fetch(alvo, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
-    if (resposta.status === 401 && tentativa === 0) {
-      limparTokenCoral();
-      continue;
-    }
-    if (!resposta.ok) throw new Error(`Coral respondeu HTTP ${resposta.status} na consulta de pagamento.`);
-    return lerRespostaStatus(await resposta.json().catch(() => null));
-  }
-  throw new Error("Coral recusou a autenticação após renovar o token.");
+/** Primeira consulta incremental: quantos dias para trás (CORAL_CONSULTA_INICIAL_DIAS, padrão 30). */
+function inicioPadrao(now: Date) {
+  const dias = Math.min(Math.max(Number(process.env.CORAL_CONSULTA_INICIAL_DIAS) || 30, 1), 365);
+  return new Date(now.getTime() - dias * DIA);
 }
 
-/** Consulta o Coral pelas referências (LINK_<id>, LOTE_<id>), em blocos. Fora de produção só aceita o Coral de homologação. */
-export async function consultarStatusCoral(referencias: string[]): Promise<ItemStatusCoral[]> {
-  const configurada = urlStatusCoral();
-  if (!configurada) throw new Error("CONFIG: CORAL_PAYMENT_STATUS_URL não configurada.");
-  const url = new URL(configurada);
-  if (process.env.ADYEN_ENVIRONMENT !== "live" && !url.hostname.toLowerCase().includes("homolog")) {
-    throw new Error(`Ambiente de teste não pode consultar o Coral de produção (${url.hostname}). Use a URL de homologação ou ADYEN_ENVIRONMENT=live.`);
+async function buscarPaginas<T>(rota: string, filtro: Record<string, string | number>, ler: (corpo: unknown) => { itens: T[]; total: number | null } | null): Promise<T[]> {
+  const todos: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const { corpo } = await chamarCoral("GET", rota, { query: { ...filtro, page, pageSize: PAGE_SIZE } });
+    const pagina = ler(corpo);
+    if (!pagina) throw new Error("Resposta do Coral em formato inesperado.");
+    todos.push(...pagina.itens);
+    if (pagina.itens.length < PAGE_SIZE || (pagina.total !== null && todos.length >= pagina.total)) return todos;
   }
-  const itens: ItemStatusCoral[] = [];
-  for (let i = 0; i < referencias.length; i += POR_CHAMADA) {
-    itens.push(...(await consultarChamada(url, referencias.slice(i, i + POR_CHAMADA))));
-  }
-  return itens;
+  throw new Error(`Consulta ao Coral excedeu ${MAX_PAGES} páginas.`);
 }
+
+const emBlocos = <T,>(itens: T[], tamanho = POR_CHAMADA) => Array.from({ length: Math.ceil(itens.length / tamanho) }, (_, i) => itens.slice(i * tamanho, (i + 1) * tamanho));
+
+const FORMA: Record<string, string> = { PIX: "PIX", CREDIT: "CARTAO", DEBIT: "CARTAO" };
+const formaDoModulo = (metodo: string | null) => (metodo ? FORMA[metodo.toUpperCase()] ?? "ADYEN_LINK" : null);
 
 const CAMPO_ETAPA = { D5: "d5TentativaAt", D7: "d7LembreteAt", D10: "d10TentativaAt" } as const;
 
 /**
  * Guarda a situação da régua informada pelo Coral (para exibir ao usuário). Quando o Coral é quem executa a régua
- * (REGUA_EXECUTOR=coral), a etapa e o encerramento por cobrança extrajudicial também passam a valer no lote.
+ * (padrão), a etapa e o encerramento sem pagamento (tratamento manual) também passam a valer no lote.
  */
 async function aplicarReguaCoral(loteId: number, regua: ReguaCoral): Promise<boolean> {
   const lote = await db.loteCobranca.findUnique({ where: { id: loteId } });
@@ -74,7 +73,7 @@ async function aplicarReguaCoral(loteId: number, regua: ReguaCoral): Promise<boo
     if (regua.encerradaMotivo === "EXTRAJUDICIAL") {
       data.status = "INADIMPLENTE";
       if (!lote.d10TentativaAt) data.d10TentativaAt = agora;
-      log = { acao: "ENCERRAR_REGUA", resultado: "INADIMPLENTE", detalhe: "Régua encerrada no Coral sem pagamento (cobrança extrajudicial). Lote encaminhado para tratamento manual." };
+      log = { acao: "ENCERRAR_REGUA", resultado: "INADIMPLENTE", detalhe: "Régua encerrada no Coral sem pagamento. Lote encaminhado para tratamento manual do Financeiro." };
     }
   }
   await db.loteCobranca.update({ where: { id: loteId }, data });
@@ -90,80 +89,157 @@ export type ResumoConsulta = {
   expirados: number;
   alertas: number;
   reguaAtualizada: number;
+  /** Links criados pela régua do Coral que passaram a constar no lote. */
+  linksDaRegua: number;
+  /** Parcelas de acordo: o módulo ainda não trata acordos, então só são contadas. */
+  acordos: number;
+  /** Régua (GET /toll/collections) é consulta à parte: se falhar ou estiver desligada, pagamentos seguem e o motivo vem aqui. */
+  reguaErro?: string;
 };
 
+/** CORAL_REGUA_CONSULTA=false desliga a consulta da régua (rota /toll/collections), deixando só pagamentos. */
+const consultaReguaLigada = () => process.env.CORAL_REGUA_CONSULTA?.trim().toLowerCase() !== "false";
+
+/** Acha o link do módulo para um item do Coral; se for um link da régua do Coral que o módulo não conhece, registra no lote. */
+async function localizarOuRegistrarLink(p: PagamentoCoral, resumo: ResumoConsulta): Promise<LinkPagamento | null> {
+  const porId = await db.linkPagamento.findFirst({ where: { linkIdExterno: String(p.linkId) } });
+  if (porId) return porId;
+
+  const ref = p.externalReference ? /^LINK_(\d+)$/.exec(p.externalReference) : null;
+  if (ref) {
+    const nosso = await db.linkPagamento.findUnique({ where: { id: Number(ref[1]) } });
+    if (nosso) return nosso.linkIdExterno ? nosso : db.linkPagamento.update({ where: { id: nosso.id }, data: { linkIdExterno: String(p.linkId) } });
+    return null;
+  }
+
+  // Link criado pela régua do Coral: associa pelas passagens (idCoral) ao lote que as contém.
+  const passagens = await db.passagemPedagio.findMany({ where: { idCoral: { in: p.passagens.map((x) => x.passageId) }, loteId: { not: null } }, select: { id: true, loteId: true } });
+  if (!passagens.length || !p.url) return null;
+  const loteId = passagens[0].loteId!;
+  const doLote = passagens.filter((x) => x.loteId === loteId);
+  const lote = await db.loteCobranca.findUnique({ where: { id: loteId } });
+  if (!lote) return null;
+
+  const link = await db.linkPagamento.create({
+    data: {
+      loteId,
+      numeroContrato: p.contrato ?? lote.numeroContrato,
+      valorCentavos: p.valorCentavos,
+      url: p.url,
+      linkIdExterno: String(p.linkId),
+      status: p.status === "EXPIRED" ? "EXPIRADO" : "ATIVO",
+      origem: "REGUA",
+      criadoPor: p.origem === "SCHEDULE" ? "Régua do Coral" : null,
+      ...(p.criadoEm ? { criadoEm: p.criadoEm } : {}),
+      expiraEm: p.expiraEm ?? new Date(Date.now() + 2 * DIA),
+      passagens: { create: doLote.map((x) => ({ passagemId: x.id })) },
+    },
+  });
+  if (p.status !== "EXPIRED" && STATUS_LOTE_COBRAVEL.includes(lote.status)) {
+    await db.loteCobranca.update({ where: { id: loteId }, data: { adyenLinkId: p.paymentLinkId, adyenPaymentUrl: p.url, linkExpiraEm: link.expiraEm } });
+  }
+  await db.logRegua.create({
+    data: { loteId, etapa: lote.etapaRegua, acao: "LINK_CORAL", canal: "Coral", resultado: "SUCESSO", detalhesResposta: `Link ${link.id} criado pelo Coral (${p.referencia ?? `link ${p.linkId}`}): ${(p.valorCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} para ${doLote.length} passagem(ns).`.slice(0, 1000) },
+  });
+  resumo.linksDaRegua++;
+  return link;
+}
+
+async function aplicarPagamentos(itens: PagamentoCoral[], resumo: ResumoConsulta) {
+  for (const p of itens) {
+    if (p.acordo) { resumo.acordos++; continue; }
+    const link = await localizarOuRegistrarLink(p, resumo);
+    if (!link || link.status === "GERANDO") continue;
+    if (p.status === "PAID") {
+      const r = await aplicarPagamentoLink(link.id, {
+        valorCentavos: p.valorCentavos,
+        pagoEm: p.pagamento?.pagoEm ?? new Date(),
+        forma: formaDoModulo(p.pagamento?.forma ?? null),
+        transacaoId: p.pagamento?.psp ?? null,
+      });
+      if (r === "BAIXADO") resumo.pagos++;
+      else if (r === "PARCIAL") resumo.parciais++;
+      else if (r === "DIVERGENTE" || r === "DUPLICADO") resumo.alertas++;
+    } else if (p.status === "EXPIRED" && link.status === "ATIVO") {
+      await db.linkPagamento.updateMany({ where: { id: link.id, status: "ATIVO" }, data: { status: "EXPIRADO" } });
+      resumo.expirados++;
+    }
+  }
+}
+
+async function aplicarCobrancas(itens: CobrancaCoral[], resumo: ResumoConsulta) {
+  for (const c of [...itens].sort((a, b) => (a.atualizadoEm?.getTime() ?? 0) - (b.atualizadoEm?.getTime() ?? 0))) {
+    if (!c.passageIds.length) continue;
+    const passagem = await db.passagemPedagio.findFirst({ where: { idCoral: { in: c.passageIds }, loteId: { not: null } }, select: { loteId: true } });
+    if (passagem?.loteId && (await aplicarReguaCoral(passagem.loteId, c.regua))) resumo.reguaAtualizada++;
+  }
+}
+
+const maiorData = (datas: Array<Date | null>) => datas.reduce<Date | null>((m, d) => (d && (!m || d > m) ? d : m), null);
+
 /**
- * Consulta o Coral sobre os links em aberto (de todos os lotes, ou de um só) e aplica o que mudou: pagamento (baixa total
- * ou parcial), link expirado e situação da régua. Roda na rotina automática, antes de a régua agir, e sob demanda no lote.
+ * Consulta o Coral sobre pagamentos (GET /toll/payments) e régua (GET /toll/collections) e aplica o que mudou: pagamento
+ * (baixa total ou parcial, inclusive de links criados pela régua do Coral), link expirado, situação e etapa da régua.
+ * Incremental por updatedSince (a marca só avança quando tudo foi aplicado). Roda na rotina automática, antes de a
+ * régua agir, e sob demanda no lote (então filtra pelas passagens do lote).
  */
 export async function sincronizarPagamentosCoral(opcoes: { loteId?: number } = {}): Promise<ResumoConsulta> {
-  const resumo: ResumoConsulta = { configurado: Boolean(urlStatusCoral()), consultados: 0, pagos: 0, parciais: 0, expirados: 0, alertas: 0, reguaAtualizada: 0 };
+  const resumo: ResumoConsulta = { configurado: Boolean(urlStatusCoral()), consultados: 0, pagos: 0, parciais: 0, expirados: 0, alertas: 0, reguaAtualizada: 0, linksDaRegua: 0, acordos: 0 };
   if (!resumo.configurado) return resumo;
+  const now = new Date();
 
-  // Todos os links ativos (é neles que o pagamento pode chegar), em blocos por ID.
-  const links: LinkPagamento[] = [];
-  let cursor = 0;
-  while (links.length < MAX_ATIVOS) {
-    const bloco = await db.linkPagamento.findMany({
-      where: { status: "ATIVO", id: { gt: cursor }, lote: { status: { in: STATUS_LOTE_COBRAVEL } }, ...(opcoes.loteId ? { loteId: opcoes.loteId } : {}) },
-      orderBy: { id: "asc" },
-      take: POR_BLOCO,
-    });
-    if (!bloco.length) break;
-    links.push(...bloco);
-    cursor = bloco[bloco.length - 1].id;
-  }
-  // Lotes sem link ativo: só o link mais recente e só quando a situação da régua está desatualizada (nunca consultada ou há 30+ min).
-  const semAtivo = await db.loteCobranca.findMany({
-    where: {
-      status: { in: STATUS_LOTE_COBRAVEL },
-      links: { none: { status: "ATIVO" }, some: { status: "EXPIRADO" } },
-      OR: [{ coralStatusEm: null }, { coralStatusEm: { lt: new Date(Date.now() - REGUA_DESATUALIZADA_MS) } }],
-      ...(opcoes.loteId ? { id: opcoes.loteId } : {}),
-    },
-    select: { links: { where: { status: "EXPIRADO" }, orderBy: { criadoEm: "desc" }, take: 1 } },
-    orderBy: { id: "asc" },
-    take: MAX_EXPIRADOS,
-  });
-  links.push(...semAtivo.flatMap((l) => l.links));
-  // Lotes com link criado antes dos links por passagem: a referência enviada ao Coral foi LOTE_<id>.
-  const legados = await db.loteCobranca.findMany({
-    where: { status: { in: STATUS_LOTE_COBRAVEL }, adyenPaymentUrl: { not: null }, links: { none: {} }, ...(opcoes.loteId ? { id: opcoes.loteId } : {}) },
-    select: { id: true },
-    take: MAX_LEGADOS,
-  });
-  const referencias = [...links.map((l) => referenciaDoLink(l.id)), ...legados.map((l) => `LOTE_${l.id}`)];
-  if (!referencias.length) return resumo;
+  let pagamentos: PagamentoCoral[] = [];
+  let cobrancas: CobrancaCoral[] = [];
+  let desdePagamentos: Date | null = null;
+  let desdeCobrancas: Date | null = null;
 
-  const porLink = new Map(links.map((l) => [l.id, l]));
-  const itens = await consultarStatusCoral(referencias);
-  resumo.consultados = itens.length;
-
-  for (const item of itens) {
-    const evento = { valorCentavos: item.valorCentavos, pagoEm: item.pagoEm ?? new Date(), forma: item.forma, transacaoId: item.transacaoId };
-    let loteId: number | null = null;
-    if (item.referencia.tipo === "LINK") {
-      const link = porLink.get(item.referencia.id);
-      if (!link) continue;
-      loteId = link.loteId;
-      if (item.status === "PAGO") {
-        const r = await aplicarPagamentoLink(link.id, evento);
-        if (r === "BAIXADO") resumo.pagos++;
-        else if (r === "PARCIAL") resumo.parciais++;
-        else if (r === "DIVERGENTE" || r === "DUPLICADO") resumo.alertas++;
-      } else if (item.status === "EXPIRADO" && link.status === "ATIVO") {
-        await db.linkPagamento.updateMany({ where: { id: link.id, status: "ATIVO" }, data: { status: "EXPIRADO" } });
-        resumo.expirados++;
-      }
-    } else {
-      loteId = item.referencia.id;
-      if (item.status === "PAGO") {
-        const r = await aplicarPagamentoLoteLegado(item.referencia.id, evento);
-        if (r === "BAIXADO") resumo.pagos++;
-        else if (r === "DIVERGENTE" || r === "DUPLICADO") resumo.alertas++;
-      }
+  if (opcoes.loteId) {
+    const passagens = await db.passagemPedagio.findMany({ where: { loteId: opcoes.loteId }, select: { idCoral: true } });
+    for (const bloco of emBlocos(passagens.map((p) => p.idCoral))) {
+      pagamentos.push(...(await buscarPaginas(ROTAS_CORAL.pagamentos, { passageIds: bloco.join(",") }, lerPagamentos)));
     }
-    if (loteId && item.regua && (await aplicarReguaCoral(loteId, item.regua))) resumo.reguaAtualizada++;
+    if (consultaReguaLigada()) {
+      try {
+        for (const bloco of emBlocos(passagens.map((p) => p.idCoral))) cobrancas.push(...(await buscarPaginas(ROTAS_CORAL.cobrancas, { passageIds: bloco.join(",") }, lerCobrancas)));
+      } catch (e) { resumo.reguaErro = e instanceof Error ? e.message : "Falha ao consultar a régua."; }
+    }
+  } else {
+    desdePagamentos = (await lerCursor("pagamentos")) ?? inicioPadrao(now);
+    pagamentos = await buscarPaginas(ROTAS_CORAL.pagamentos, { updatedSince: desdePagamentos.toISOString() }, lerPagamentos);
+    if (consultaReguaLigada()) {
+      try {
+        const desde = (await lerCursor("cobrancas")) ?? inicioPadrao(now);
+        cobrancas = await buscarPaginas(ROTAS_CORAL.cobrancas, { updatedSince: desde.toISOString() }, lerCobrancas);
+        desdeCobrancas = desde;
+      } catch (e) { resumo.reguaErro = e instanceof Error ? e.message : "Falha ao consultar a régua."; }
+    }
+  }
+
+  // Link que venceu pelo tempo pode não ter "mudado" para o Coral: confere os ativos já vencidos pelo id.
+  const vencidos = await db.linkPagamento.findMany({
+    where: { status: "ATIVO", linkIdExterno: { not: null }, expiraEm: { lt: now }, ...(opcoes.loteId ? { loteId: opcoes.loteId } : {}) },
+    select: { linkIdExterno: true },
+    orderBy: { id: "asc" },
+    take: MAX_VENCIDOS,
+  });
+  const conhecidos = new Set(pagamentos.map((p) => String(p.linkId)));
+  const ids = vencidos.map((v) => v.linkIdExterno!).filter((id) => !conhecidos.has(id));
+  for (const bloco of emBlocos(ids)) {
+    pagamentos.push(...(await buscarPaginas(ROTAS_CORAL.pagamentos, { linkIds: bloco.join(",") }, lerPagamentos)));
+  }
+
+  resumo.consultados = pagamentos.length;
+  await aplicarPagamentos(pagamentos, resumo);
+  await aplicarCobrancas(cobrancas, resumo);
+
+  // As marcas só avançam depois de tudo aplicado: se algo falhar, a próxima consulta repete o trecho.
+  if (desdePagamentos) {
+    const m = maiorData(pagamentos.map((p) => p.atualizadoEm));
+    if (m) await gravarCursor("pagamentos", m);
+  }
+  if (desdeCobrancas) {
+    const m = maiorData(cobrancas.map((c) => c.atualizadoEm));
+    if (m) await gravarCursor("cobrancas", m);
   }
   return resumo;
 }

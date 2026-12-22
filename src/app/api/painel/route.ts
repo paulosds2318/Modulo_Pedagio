@@ -22,7 +22,7 @@ export async function GET() {
     const sincronizacaoSelect = { id: true, origem: true, status: true, iniciadoEm: true, finalizadoEm: true, recebidas: true, importadas: true, lotesCompilados: true, erro: true } as const;
     const [porEtapa, passagensPendentes, outbox, lotesSemLink, alertas, ultimaSincronizacao, ultimaComSucesso, prazos, ultimaRotina, ultimaRotinaOk] = await Promise.all([
       db.loteCobranca.groupBy({ by: ["status", "etapaRegua"], _count: { _all: true }, _sum: { valorFinalCentavos: true } }),
-      db.passagemPedagio.count({ where: { loteId: null } }),
+      db.passagemPedagio.count({ where: { loteId: null, canceladaEm: null } }),
       db.integrationOutbox.groupBy({ by: ["tipo", "status"], _count: { _all: true } }),
       db.loteCobranca.findMany({
         where: { status: "EM_REGUA", adyenPaymentUrl: null, dataCriacao: { lt: new Date(now - LINK_ATRASADO_MS) } },

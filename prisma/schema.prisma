@@ -44,6 +44,8 @@ model PassagemPedagio {
   cancelamentos   CancelamentoPassagem[]
   /// Quando a passagem chegou ao módulo.
   criadoEm        DateTime                @default(now())
+  /// Quando o provedor (via Coral) cancelou ou estornou a passagem; null se ativa.
+  canceladaEm     DateTime?
 
   @@index([numeroContrato])
   @@index([loteId])
@@ -192,6 +194,15 @@ model SincronizacaoCoral {
 
   @@index([iniciadoEm])
   @@map("sincronizacoes_coral")
+}
+
+/// Marca da última consulta incremental ao Coral (updatedSince): passagens, pagamentos e régua. Só avança quando a consulta termina bem.
+model CursorCoral {
+  chave        String   @id
+  valor        String
+  atualizadoEm DateTime @updatedAt
+
+  @@map("cursores_coral")
 }
 
 /// Ações feitas por usuários (rastreabilidade e LGPD).

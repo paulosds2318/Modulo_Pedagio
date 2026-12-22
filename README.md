@@ -52,7 +52,7 @@ O Docker Compose serve para desenvolvimento e validação do container. Para o d
 
 - `POST /api/locacoes/sincronizar`: recebe `[{numeroContrato, cpfCliente, telefoneCliente?, placa, dataRetirada, dataDevolucao, lojaRetirada}]` do Coral; autenticação `Bearer CORAL_RENTALS_SYNC_SECRET`.
 - `POST /api/passagens`: recebe do Coral de 1 a 500 passagens no formato `{idCoral, numeroContrato, cpfCliente, telefoneCliente?, placa, tag, praca, rodovia, dataHora, valorCentavos, lojaRetirada}`. Exige `Authorization: Bearer CORAL_PASSAGES_SYNC_SECRET`. Após importar, compila automaticamente as passagens pendentes daquele envio, agrupadas por contrato e CPF, e inicia a etapa D+0. `idCoral` é único; reenvios não duplicam passagens nem lotes já criados. Se um grupo for inválido, ele permanece pendente e a resposta informa a falha para permitir correção e compilação manual. `valorCentavos` deve ser inteiro em centavos.
-- `POST /api/passagens/sincronizar`: busca passagens no Coral em `GET /api/fleet/management/tag/public/events/conectcar/toll-data` (configurada por `CORAL_TOLL_DATA_URL`). O Coral deve devolver o mesmo contrato de `POST /api/passagens` (todos os campos obrigatórios, `valorCentavos` inteiro, `dataHora` com fuso, CPF só dígitos); registros fora do contrato são rejeitados e informados na resposta. O `idCoral` é preservado, então a mesma passagem recebida pelos dois caminhos não duplica. Aceita sessão de administrador ou `Authorization: Bearer CRON_SECRET`; também roda no cron diário e pelo botão "Sincronizar Coral" em `/compilacao`. Sem corpo, busca os últimos `CORAL_TOLL_DATA_LOOKBACK_DAYS` dias (padrão 7); para recuperar um período passado, envie `{"startDate":"AAAA-MM-DD","endDate":"AAAA-MM-DD"}` (até 31 dias, limite do Coral). Todas as páginas da resposta (`{data:{total,page,pageSize,data}}`) são lidas.
+- `POST /api/passagens/sincronizar`: busca passagens no Coral em `GET /api/fleet/management/tag/toll-passages` (guia DUO-1831). Sem corpo, a consulta é incremental (`updatedSince` = maior `atualizadaEm` já recebido; traz passagens novas e canceladas); com `{startDate, endDate}` (`AAAA-MM-DD`, até 31 dias) refaz o período. Passagem cancelada pelo provedor nunca é cobrada: se já estava paga, entra na fila do Financeiro (cancelamento com origem Coral). Exige a permissão `TOLL_PASSAGE_INTEGRATION` do usuário da integração.
 - `POST /api/lotes/compilar`: cria o lote e grava tarefas D+0 numa outbox persistente. Tenta executá-las imediatamente; falhas temporárias são repetidas pelo cron com espera crescente e até 10 tentativas. Tarefas sem configuração de integração aguardam configuração e são verificadas diariamente.
 - Rotina automática: com `AGENDADOR_INTERNO=true` o próprio módulo roda a rotina a cada `AGENDADOR_INTERVALO_MIN` minutos (padrão 60), sem configurar nada na AWS. Alternativa: chamar `GET` ou `POST /api/cron/regua` com `Authorization: Bearer CRON_SECRET` (cron-job.org, EventBridge…). Régua: D+0 link de 48 h + template 1; D+2, com o link vencido, débito no cartão (aprovado: template 2; recusado: novo link de 48 h + template 3); D+5 novo link + template 4 (última cobrança); D+7, com o link vencido, débito no cartão (aprovado: template 5; recusado: template 6, cobrança extrajudicial, e o lote vai para tratamento manual). Uma etapa por execução e pelo menos 48 h entre mensagens. Lote pago sai da régua imediatamente, sem risco de débito duplicado. O débito no cartão é feito pelo Coral (carteira) e requer `CORAL_WALLET_ENCODE`; os canais WhatsApp e e-mail ficam registrados como "aguardando configuração" até os templates oficiais serem definidos.
 - `POST /api/webhooks/adyen`: exige HMAC configurado em `ADYEN_HMAC_KEY`.
@@ -72,31 +72,6 @@ Cada link é gravado com as passagens que cobre e é enviado ao Coral com a refe
   todas as passagens em aberto, ou só as de `passagemIds`; só com `passagemIds` descobre o lote pelas passagens.
 - `POST /api/links/lote` (administradores, sessão): `{ "loteIds": [...] }` (até 50). Um link por lote, com o resultado de cada
   um (uma falha não impede os demais).
-- **Consulta ao Coral (baixa automática):** o Coral recebe o aviso de pagamento da Adyen e o módulo consulta o Coral
-  (`CORAL_PAYMENT_STATUS_URL`) na rotina agendada, antes de a régua agir, e sob demanda no botão de consultar do lote
-  (`POST /api/lotes/[id]/consultar-pagamento`). Contrato provisório (o pedido ao time de TI do Coral):
-  `GET …?references=LINK_<id>,LOTE_<id>` -> `{ data: [{ reference, status: "PAID" | "PENDING" | "EXPIRED" | "REFUSED", valorCentavos | amount, paidAt,
-  paymentMethod, transactionId, updatedAt, regua: { etapa: "D+2", proximaEtapa, proximaEm, encerradaMotivo: "pago" | "extrajudicial" | "cancelado",
-  comunicacoes: [{ etapa, template, canal, enviadoEm, entrega }], debito: { resultado, em } } }] }`. Idempotente. Com valor diferente do link não
-  baixa (alerta de divergência). Link pago que cobre só parte das passagens abate o lote e a régua segue com o restante; sem passagem em
-  aberto, o lote é baixado e a régua encerra. Pagamento duplicado (lote já pago ou cancelado) gera alerta de estorno. Com a consulta ligada, a
-  régua do módulo confirma no Coral que o link não foi pago antes de debitar o cartão e, sem conseguir confirmar, adia o débito.
-- **Régua executada pelo Coral:** com `REGUA_EXECUTOR=coral` o módulo só acompanha e exibe a situação da régua informada pelo Coral (seção "Régua no
-  Coral" no detalhe do lote); a etapa e o encerramento por cobrança extrajudicial passam a valer no lote e alimentam o painel e o tratamento manual.
-- `POST /api/webhooks/pagamento` (Bearer `PAGAMENTO_WEBHOOK_TOKEN`): rota opcional, caso o Coral prefira avisar o módulo em vez de ser consultado.
-  Corpo: `{ "reference": "LINK_<id>", "status": "PAID" | "EXPIRED" | "REFUSED", "valorCentavos" | "amount", "paidAt", "paymentMethod", "transactionId" }`.
-
-## Perfis de acesso
-
-- **master / admin:** tudo, inclusive o tratamento dos cancelamentos da ConectCar (descartar um registro é só dos administradores).
-- **financeiro:** leitura como a visualização, mais registrar e tratar os cancelamentos da ConectCar. Atribuído na Gestão de Usuários.
-- **viewer (visualização):** somente leitura.
-
-## Configuração
-
-Consulte [o guia das variáveis de ambiente](docs/variaveis-de-ambiente.md) (tambem em [PDF](docs/variaveis-de-ambiente.pdf)) para saber o que configurar no .env.
-
-Preencha `.env` local com as URLs, tokens e chaves. Nunca publique credenciais. A integração de cartão tokenizado depende de autorização, consentimento e disponibilidade do token no Coral. O cron deve ser invocado por um scheduler persistente; acessar a página não executa a régua.
-
-Antes de publicar: confirme os contratos das integracoes, valide payloads e HMAC, configure retentativas, backups, observabilidade, HTTPS e politica de iframe do Coral. Rotas de dados exigem sessao Better Auth; rotas administrativas exigem perfil admin. O Docker Compose exige `BETTER_AUTH_SECRET` no `.env`.
-
+- **Consulta ao Coral (baixa automática):** a rotina agendada (antes de qualquer outra coisa) e o botão de consultar do lote (`POST /api/lotes/[id]/consultar-pagamento`) chamam `GET /api/adyen-pay-by-link/toll/payments` e `GET /api/adyen-pay-by-link/toll/collections`, de forma incremental (`updatedSince`; a marca fica em `cursores_coral` e só avança quando tudo foi aplicado). Os links criados pela régua do Coral (`requestedBy: SCHEDULE`) passam a constar no lote pelas passagens (`idCoral`). `PAID` baixa o lote (ou abate, se o link cobriu só parte das passagens); `EXPIRED` marca o link como vencido; valor diferente do link não baixa (alerta de divergência); pagamento duplicado gera alerta de estorno. Parcelas de acordo ainda não são tratadas (só contadas).
+- **Criação de link:** `POST /api/adyen-pay-by-link/toll/links` com as passagens escolhidas (todas do mesmo contrato). O Coral calcula e soma a taxa administrativa: o valor cobrado é o `amountCents` devolvido, e o lote passa a mostrar o total do Coral quando o link cobre todas as passagens. Chave de idempotência `foco-toll-link-<id>` e referência `LINK_<id>`.
+- **Régua executada pelo Coral (padrão):** o Coral roda D0/D2/D5/D7 a cada 15 minutos (link, débito no cartão, WhatsApp e e-mail). O módulo só acompanha e exibe a situação (seção "Régua no Coral" no detalhe do lote) e não cria o link do D0; a etapa e o encerramento sem pagamento (`MANUAL`, tratamento do Financeiro) passam a valer no lote. `REGUA_EXECUTOR=modulo` religa a régua própria do módulo. As etapas do Coral D0/D2/D5/D7 aparecem no módulo como D0/D5/D7/D10.

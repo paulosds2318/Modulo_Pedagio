@@ -22,7 +22,7 @@ export async function importarECompilarPassagens(passagens: PassagemImportacao[]
 
   const pendentes = passagens.length
     ? await db.passagemPedagio.findMany({
-        where: { idCoral: { in: passagens.map((p) => p.idCoral) }, loteId: null },
+        where: { idCoral: { in: passagens.map((p) => p.idCoral) }, loteId: null, canceladaEm: null },
         select: { id: true, numeroContrato: true, cpfCliente: true },
       })
     : [];

@@ -1,91 +1,37 @@
 import { db } from "@/lib/db";
-import { extractItems, validarPassagens } from "@/lib/passagem-schema";
+import { lerPaginaPassagens, lerPassagemCoral, maiorAtualizadaEm, type PassagemCoral } from "@/lib/coral-rotas";
 import { importarECompilarPassagens } from "@/lib/services/importar-passagens";
+import { ROTAS_CORAL, chamarCoral, coralConfigurado } from "@/lib/services/coral-api";
+import { resolverBaseCoral } from "@/lib/services/coral-pay-by-link";
+import { gravarCursor, lerCursor } from "@/lib/services/cursor-coral";
+import { registrarCancelamento } from "@/lib/services/cancelamento-conectcar";
 
-const TOLL_DATA_PATH = "/api/fleet/management/tag/public/events/conectcar/toll-data";
 const DAY = 24 * 60 * 60 * 1000;
-const tokens = new Map<string, string>();
-
-/** URL completa do endpoint. Sem CORAL_TOLL_DATA_URL a sincronização fica desligada. */
-export function tollDataUrl() {
-  const url = process.env.CORAL_TOLL_DATA_URL?.trim();
-  if (!url) return null;
-  return url.includes("/api/") ? url : `${url.replace(/\/$/, "")}${TOLL_DATA_PATH}`;
-}
-
-async function login(origin: string, force = false) {
-  if (!force && tokens.has(origin)) return tokens.get(origin)!;
-  const login = process.env.CORAL_TOLL_DATA_LOGIN?.trim() || process.env.CORAL_PAY_BY_LINK_LOGIN?.trim();
-  const password = process.env.CORAL_TOLL_DATA_PASSWORD || process.env.CORAL_PAY_BY_LINK_PASSWORD;
-  if (!login || !password) throw new Error("CONFIG: Credenciais do Coral para consulta de passagens não configuradas.");
-
-  const response = await fetch(`${origin}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ login, password }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
-  });
-  const body = (await response.json().catch(() => null)) as { data?: { token?: unknown } } | null;
-  const token = body?.data?.token;
-  if (!response.ok || typeof token !== "string" || !token) throw new Error(`Coral não autenticou (HTTP ${response.status}).`);
-  tokens.set(origin, token);
-  return token;
-}
-
-function describeError(status: number, body: unknown) {
-  const data = body && typeof body === "object" ? (body as { data?: unknown }).data : undefined;
-  let message = data && typeof data === "object" ? (data as { message?: unknown }).message : data;
-  if (typeof message === "string") {
-    try { message = (JSON.parse(message) as { message?: unknown }).message ?? message; } catch { /* texto simples */ }
-  }
-  return `Coral respondeu HTTP ${status} na consulta de passagens${typeof message === "string" ? `: ${message}` : "."}`;
-}
-
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 500;
 const MAX_PAGES = 100;
 const MAX_PERIOD_DAYS = 31;
 
-async function fetchPage(url: URL, fixedToken: string | undefined): Promise<unknown> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const token = fixedToken || await login(url.origin, attempt > 0);
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (response.status === 401 && fixedToken) throw new Error("Coral recusou o CORAL_TOLL_DATA_TOKEN (HTTP 401). Verifique se o token é válido para este ambiente.");
-    if (response.status === 401 && attempt === 0) continue;
-    const body: unknown = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(describeError(response.status, body));
-    return body;
+/** URL da rota de passagens do Coral, ou null (sincronização desligada) quando faltam login e senha do Coral. */
+export function tollDataUrl() {
+  if (!coralConfigurado()) return null;
+  try {
+    return `${resolverBaseCoral()}${ROTAS_CORAL.passagens}`;
+  } catch {
+    return null;
   }
-  throw new Error("Coral recusou a autenticação após renovar o token.");
 }
 
-/** Lê todas as páginas: o Coral responde {data: {total, page, pageSize, data: [...]}}. */
-export async function fetchCoralTollData(from: Date, to: Date): Promise<unknown[]> {
-  const base = tollDataUrl();
-  if (!base) throw new Error("CONFIG: CORAL_TOLL_DATA_URL não configurada.");
-  const url = new URL(base);
-  // O Coral exige startDate e endDate juntos (AAAA-MM-DD), com período de no máximo 31 dias.
-  url.searchParams.set("startDate", from.toISOString().slice(0, 10));
-  url.searchParams.set("endDate", to.toISOString().slice(0, 10));
-  url.searchParams.set("pageSize", String(PAGE_SIZE));
+type Filtro = { updatedSince?: string; startDate?: string; endDate?: string };
 
-  // Token fixo fornecido pelo Coral tem prioridade sobre o login com usuário e senha.
-  const fixedToken = process.env.CORAL_TOLL_DATA_TOKEN?.trim().replace(/^Bearer\s+/i, "");
-  const all: unknown[] = [];
-
+/** Lê todas as páginas de GET /toll-passages: o Coral responde {data: {total, page, pageSize, data: [...]}}. */
+export async function fetchCoralTollData(filtro: Filtro): Promise<unknown[]> {
+  const todas: unknown[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
-    url.searchParams.set("page", String(page));
-    const body = await fetchPage(url, fixedToken);
-    const items = extractItems(body);
-    if (!items) throw new Error("Resposta do Coral sem lista de passagens reconhecível.");
-    all.push(...items);
-    const data = body && typeof body === "object" ? (body as { data?: { total?: unknown } }).data : undefined;
-    const total = typeof data?.total === "number" ? data.total : undefined;
-    if (items.length < PAGE_SIZE || (total !== undefined && all.length >= total)) return all;
+    const { corpo } = await chamarCoral("GET", ROTAS_CORAL.passagens, { query: { ...filtro, page, pageSize: PAGE_SIZE } });
+    const pagina = lerPaginaPassagens(corpo);
+    if (!pagina) throw new Error("Resposta do Coral sem lista de passagens reconhecível.");
+    todas.push(...pagina.itens);
+    if (pagina.itens.length < PAGE_SIZE || (pagina.total !== null && todas.length >= pagina.total)) return todas;
   }
   throw new Error(`Consulta ao Coral excedeu ${MAX_PAGES} páginas; reduza o período.`);
 }
@@ -105,34 +51,108 @@ export function resolverPeriodo(now: Date, inicio?: string, fim?: string) {
   return { from, to };
 }
 
-/**
- * Busca passagens no toll-data do Coral (mesmo contrato de POST /api/passagens) e importa/compila.
- * O idCoral é usado sem alteração, então a mesma passagem recebida pelos dois caminhos não duplica.
- */
 export type OrigemSincronizacao = "CRON" | "MANUAL";
 
+const diaBrasilia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d);
+
+/**
+ * Passagem cancelada ou estornada pelo provedor. Nunca é importada nem compilada se ainda não existe no módulo.
+ * Se já existe, é marcada como cancelada; paga → vai para a fila do Financeiro (cancelamento de cobrança paga);
+ * em cobrança aberta → registro no histórico do lote (o Coral cancela o link e ajusta a régua).
+ */
+export async function tratarPassagensCanceladas(canceladas: PassagemCoral[], now = new Date()) {
+  const resumo = { canceladas: 0, ignoradas: 0, aoFinanceiro: 0, erros: [] as string[] };
+  const porLotePago = new Map<number, { ids: number[]; ate: Date | null }>();
+
+  for (const c of canceladas) {
+    const p = await db.passagemPedagio.findUnique({ where: { idCoral: c.idCoral }, include: { lote: { select: { id: true, status: true, dataCriacao: true, etapaRegua: true } } } });
+    if (!p || p.canceladaEm) { resumo.ignoradas++; continue; }
+    await db.passagemPedagio.update({ where: { id: p.id }, data: { canceladaEm: c.canceladaEm ?? now } });
+    resumo.canceladas++;
+    if (!p.lote) continue;
+    if (p.lote.status === "PAGO" || p.statusPagamento === "PAGA") {
+      const g = porLotePago.get(p.lote.id) ?? { ids: [], ate: c.canceladaEm };
+      g.ids.push(p.id);
+      porLotePago.set(p.lote.id, g);
+    } else {
+      await db.logRegua.create({
+        data: { loteId: p.lote.id, etapa: p.lote.etapaRegua, acao: "PASSAGEM_CANCELADA", canal: "Coral", resultado: "REGISTRADO", detalhesResposta: `A passagem #${p.id} (${c.idCoral}) foi cancelada pelo provedor. O Coral ajusta o link e a régua.`.slice(0, 1000) },
+      });
+    }
+  }
+
+  for (const [loteId, g] of porLotePago) {
+    const lote = await db.loteCobranca.findUnique({ where: { id: loteId }, select: { dataCriacao: true } });
+    if (!lote) continue;
+    // A data do cancelamento precisa estar entre a emissão do lote e hoje.
+    let dia = diaBrasilia(g.ate ?? now);
+    if (dia < diaBrasilia(lote.dataCriacao)) dia = diaBrasilia(lote.dataCriacao);
+    if (dia > diaBrasilia(now)) dia = diaBrasilia(now);
+    try {
+      await registrarCancelamento({
+        loteId,
+        origem: "CORAL",
+        usuario: null,
+        corpo: { motivo: "PASSAGEM_ANULADA", detalhe: "Passagem cancelada ou estornada pelo provedor e informada pelo Coral.", canceladoEm: dia, passagemIds: g.ids },
+      });
+      resumo.aoFinanceiro += g.ids.length;
+    } catch (error) {
+      resumo.erros.push(`Lote ${loteId}: ${error instanceof Error ? error.message : "falha ao registrar o cancelamento."}`);
+    }
+  }
+  return resumo;
+}
+
+/**
+ * Busca as passagens no Coral (GET /toll-passages) e importa/compila. Sem período, a consulta é incremental: usa a marca
+ * (updatedSince) da última sincronização bem-sucedida e traz passagens novas e canceladas. Com período (AAAA-MM-DD, até
+ * 31 dias) refaz aquele intervalo. O idCoral é usado sem alteração, então a mesma passagem não duplica.
+ */
 export async function sincronizarPassagensCoral(
   now = new Date(),
   periodo?: { startDate?: string; endDate?: string },
   origem: OrigemSincronizacao = "CRON"
 ) {
   // Período inválido é erro de quem pediu, não da integração: não entra no histórico de sincronizações.
-  const { from, to } = resolverPeriodo(now, periodo?.startDate, periodo?.endDate);
-  const periodoTexto = { startDate: from.toISOString().slice(0, 10), endDate: to.toISOString().slice(0, 10) };
+  const manual = Boolean(periodo?.startDate || periodo?.endDate);
+  const janela = manual ? resolverPeriodo(now, periodo?.startDate, periodo?.endDate) : null;
+  const desde = manual ? null : (await lerCursor("passagens")) ?? resolverPeriodo(now).from;
+  const periodoTexto = janela
+    ? { startDate: janela.from.toISOString().slice(0, 10), endDate: janela.to.toISOString().slice(0, 10) }
+    : { startDate: desde!.toISOString().slice(0, 10), endDate: now.toISOString().slice(0, 10) };
   const registro = await db.sincronizacaoCoral.create({
     data: { origem, status: "EM_ANDAMENTO", periodoInicio: periodoTexto.startDate, periodoFim: periodoTexto.endDate },
   });
 
   try {
-    const items = await fetchCoralTollData(from, to);
-    const { validas, rejeitadas } = validarPassagens(items);
-    const resultado = await importarECompilarPassagens(validas);
+    const itens = await fetchCoralTollData(janela ? periodoTexto : { updatedSince: desde!.toISOString() });
+    const ativas: PassagemCoral[] = [];
+    const canceladas: PassagemCoral[] = [];
+    const rejeitadas: Array<{ indice: number; idCoral?: string; motivo: string }> = [];
+    itens.forEach((item, indice) => {
+      const leitura = lerPassagemCoral(item);
+      if (!leitura.ok) { rejeitadas.push({ indice, idCoral: leitura.idCoral, motivo: leitura.motivo }); return; }
+      (leitura.passagem.status === "CANCELADA" ? canceladas : ativas).push(leitura.passagem);
+    });
+
+    const maior = maiorAtualizadaEm([...ativas, ...canceladas]);
+
+    // O banco recebe só os campos do contrato interno da passagem.
+    const paraImportar = ativas.map((p) => ({
+      idCoral: p.idCoral, numeroContrato: p.numeroContrato, cpfCliente: p.cpfCliente, telefoneCliente: p.telefoneCliente, placa: p.placa,
+      tag: p.tag, praca: p.praca, rodovia: p.rodovia, dataHora: p.dataHora, valorCentavos: p.valorCentavos, lojaRetirada: p.lojaRetirada,
+    }));
+    const resultado = await importarECompilarPassagens(paraImportar);
+    const cancelamentos = await tratarPassagensCanceladas(canceladas, now);
+    // Só depois de tudo gravado a marca avança; se algo falhar, a próxima consulta repete o trecho.
+    if (!janela && maior) await gravarCursor("passagens", maior);
+
     await db.sincronizacaoCoral.update({
       where: { id: registro.id },
       data: {
         status: "OK",
         finalizadoEm: new Date(),
-        recebidas: items.length,
+        recebidas: itens.length,
         importadas: resultado.importadas,
         duplicadas: resultado.duplicadas,
         rejeitadas: rejeitadas.length,
@@ -141,10 +161,11 @@ export async function sincronizarPassagensCoral(
     });
     return {
       periodo: periodoTexto,
-      recebidas: items.length,
+      recebidas: itens.length,
       ...resultado,
       rejeitadas: rejeitadas.length,
       exemplosRejeicao: rejeitadas.slice(0, 10),
+      cancelamentos,
     };
   } catch (error) {
     const mensagem = error instanceof Error ? error.message.replace(/^CONFIG:\s*/, "") : "Falha desconhecida.";

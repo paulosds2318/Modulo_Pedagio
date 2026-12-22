@@ -43,6 +43,7 @@ export async function POST(request: Request) {
     const mapping: Record<string, { status: number; message: string }> = {
       NOT_FOUND: { status: 404, message: "Uma ou mais passagens não foram localizadas no sistema." },
       ALREADY_BILLED: { status: 409, message: "Uma ou mais passagens selecionadas já pertencem a outro lote." },
+      CANCELLED: { status: 409, message: "Uma ou mais passagens selecionadas foram canceladas pelo provedor e não podem ser cobradas." },
       RACE_CONDITION: { status: 409, message: "Conflito de concorrência: uma das passagens foi compilada por outro operador simultaneamente." },
       MIXED_CONTRACTS: { status: 422, message: "Todas as passagens do lote devem pertencer estritamente ao mesmo contrato e cliente." },
       INVALID_AMOUNT: { status: 422, message: "O valor total do lote de pedágios deve ser superior a zero." },

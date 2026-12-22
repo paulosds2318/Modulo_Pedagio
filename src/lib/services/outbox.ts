@@ -42,7 +42,10 @@ export async function processIntegrationOutbox(now = new Date(), loteId?: number
         continue;
       }
 
-      if (job.tipo === "ADYEN_LINK_D0") {
+      if (reguaExecutadaPeloCoral()) {
+        // O Coral cria o link do D0 e envia a cobrança inicial; o link aparece aqui pela consulta de pagamentos.
+        await db.logRegua.create({ data: { loteId: lot.id, etapa: "D0", acao: "COMUNICACAO_CORAL", canal: "Coral", resultado: "DELEGADO", detalhesResposta: job.tipo === "ADYEN_LINK_D0" ? "Link do D0 e cobrança inicial a cargo do Coral, que executa a régua." : "Cobrança inicial a cargo do Coral, que executa a régua." } });
+      } else if (job.tipo === "ADYEN_LINK_D0") {
         if (!lot.adyenPaymentUrl) {
           if (!process.env.CORAL_PAY_BY_LINK_LOGIN || !process.env.CORAL_PAY_BY_LINK_PASSWORD) throw new Error("CONFIG: Credenciais do Coral Pay By Link ainda não estão configuradas.");
           await gerarLinkPagamento({ loteId: lot.id, origem: "REGUA", etapa: "D0", logAcao: "CRIAR_PAY_BY_LINK", detalhe: "Link de pagamento solicitado à API Coral/Foco." });
@@ -50,11 +53,7 @@ export async function processIntegrationOutbox(now = new Date(), loteId?: number
       } else if (job.tipo === "WHATSAPP_D0") {
         // Template 1 (cobrança inicial) só depois que o link existe; sem link, a tarefa é repetida.
         if (!lot.adyenPaymentUrl) throw new Error("Link de pagamento ainda não gerado; a cobrança inicial será enviada depois.");
-        if (reguaExecutadaPeloCoral()) {
-          await db.logRegua.create({ data: { loteId: lot.id, etapa: "D0", acao: "COMUNICACAO_CORAL", canal: "Coral", resultado: "DELEGADO", detalhesResposta: "Cobrança inicial (template 1) a cargo do Coral, que executa a régua." } });
-        } else {
-          await notificarCliente(lot, "COBRANCA_INICIAL", "D0");
-        }
+        await notificarCliente(lot, "COBRANCA_INICIAL", "D0");
       } else {
         throw new Error("Tipo de tarefa de integração desconhecido.");
       }
