@@ -1,0 +1,22 @@
+name: Rotina automática
+
+# A Vercel (plano Hobby) só agenda uma execução por dia. Este agendamento chama a rotina
+# (passagens, pagamentos e régua do Coral) a cada 15 minutos. Exige o secret CRON_SECRET do repositório,
+# igual à variável CRON_SECRET da Vercel.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  rotina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Chamar /api/cron/regua
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "https://toll-manager-app.vercel.app/api/cron/regua"
