@@ -275,7 +275,7 @@ export function CompilationPage() {
             Selecionadas: <strong>{selectedList.length}</strong> passagem(ns) · Pedágios: <strong>{money(total)}</strong> · Taxa Administrativa:{" "}
             <strong>{money(feeCentavos)}</strong> · Total do Lote: <strong>{money(finalTotal)}</strong>
             {" · "}
-            <button type="button" className="link-button" onClick={() => setSelected({})} style={{ background: "none", border: 0, color: "var(--foco-red)", cursor: "pointer", fontWeight: 600, padding: 0 }}>
+            <button type="button" className="link-button" onClick={() => setSelected({})} style={{ background: "none", border: 0, color: "var(--link)", cursor: "pointer", fontWeight: 600, padding: 0 }}>
               limpar seleção
             </button>
             {contracts.size > 1 && (

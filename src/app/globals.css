@@ -2969,3 +2969,15 @@ td {
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* Textos em vermelho no modo escuro: tom mais claro (mesmo do "Validação de OS"/FocoJur), para ler bem no fundo escuro.
+   Fundos e bordas de botões continuam no vermelho da marca. */
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .backline a,
+:root[data-theme="dark"] .quick-link strong::after,
+:root[data-theme="dark"] .dashboard-table td:last-child a,
+:root[data-theme="dark"] .dashboard-shortcut strong span,
+:root[data-theme="dark"] .selection-summary strong,
+:root[data-theme="dark"] main a:not(.button):not(.secondary):not(.nav-link) {
+  color: var(--link);
+}

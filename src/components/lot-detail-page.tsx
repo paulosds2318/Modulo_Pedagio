@@ -640,7 +640,7 @@ export function LotDetailPage() {
               {lot.adyenPaymentUrl && lot.linkExpiraEm && (lot.status === "EM_REGUA" || lot.status === "INADIMPLENTE") && (
                 <>
                   {" "}Link atual:{" "}
-                  <span className="strong" style={{ color: new Date(lot.linkExpiraEm) > new Date() ? "var(--foco-green)" : "var(--foco-red)" }}>
+                  <span className="strong" style={{ color: new Date(lot.linkExpiraEm) > new Date() ? "var(--foco-green)" : "var(--link)" }}>
                     {new Date(lot.linkExpiraEm) > new Date()
                       ? `válido até ${new Date(lot.linkExpiraEm).toLocaleString("pt-BR")}`
                       : `vencido em ${new Date(lot.linkExpiraEm).toLocaleString("pt-BR")}`}
@@ -769,7 +769,7 @@ export function LotDetailPage() {
                   <td className="strong">{money(p.valorCentavos)}</td>
                   <td>
                     {passagensCanceladas.has(p.id) ? (
-                      <span style={{ color: "var(--foco-red)", fontWeight: 700 }}>Cancelada pela ConectCar</span>
+                      <span style={{ color: "var(--link)", fontWeight: 700 }}>Cancelada pela ConectCar</span>
                     ) : p.statusPagamento === "PAGA" || lot.status === "PAGO" ? (
                       "Paga"
                     ) : (

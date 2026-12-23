@@ -107,7 +107,7 @@ export function TratamentoManualTabela({ lotes, isAdmin, vazio }: { lotes: LoteM
                     </a>
                   </>
                 ) : (
-                  <span style={{ color: "var(--foco-red)" }}> · {r.erro}</span>
+                  <span style={{ color: "var(--link)" }}> · {r.erro}</span>
                 )}
               </li>
             ))}

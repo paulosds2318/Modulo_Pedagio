@@ -220,7 +220,7 @@ export function OperationPanel({ refreshKey = 0, modo = "completo" }: { refreshK
             {isAdmin && (
               <>
                 {" · "}
-                <Link href="/configuracoes/regua" style={{ color: "var(--foco-red)", fontWeight: 600 }}>
+                <Link href="/configuracoes/regua" style={{ color: "var(--link)", fontWeight: 600 }}>
                   alterar
                 </Link>
               </>

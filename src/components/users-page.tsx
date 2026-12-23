@@ -393,7 +393,7 @@ export function UsersPage() {
                             fontSize: "10px",
                             padding: "2px 8px",
                             background: u.role === "admin" || u.role === "master" ? "var(--foco-red-subtle)" : "#F3F4F6",
-                            color: u.role === "admin" || u.role === "master" ? "var(--foco-red)" : "var(--muted)",
+                            color: u.role === "admin" || u.role === "master" ? "var(--link)" : "var(--muted)",
                             border: `1px solid ${u.role === "admin" || u.role === "master" ? "var(--foco-red-light)" : "var(--line)"}`,
                           }}
                         >
