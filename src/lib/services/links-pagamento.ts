@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
-import { criarLinkTollCoral } from "@/lib/services/coral-links";
+import { ErroLinkCoral, criarLinkTollCoral } from "@/lib/services/coral-links";
 import { consultarContatoCliente } from "@/lib/services/coral-pay-by-link";
+import { sincronizarPagamentosCoral } from "@/lib/services/consultar-pagamentos";
 import { obterPrazosRegua } from "@/lib/services/config-regua";
 import { vencimentoLink } from "@/lib/regua-config";
 import {
@@ -121,12 +122,33 @@ export async function gerarLinkPagamento(input: {
     return { link, reutilizado: false };
   } catch (error) {
     await db.linkPagamento.delete({ where: { id: registro.id } }).catch(() => undefined);
+    // A passagem já está num link válido do Coral (criado pela régua, por outro ambiente ou por um clique anterior):
+    // em vez de falhar, traz esse link para o lote e devolve-o.
+    if (error instanceof ErroLinkCoral && error.codigo === "passage.notEligible") {
+      const adotado = await adotarLinkExistente(lote.id, ids).catch(() => null);
+      if (adotado) return { link: adotado, reutilizado: true };
+    }
     const mensagem = error instanceof Error ? error.message.replace(/^CONFIG:\s*/, "") : "Falha ao gerar o link.";
     await db.logRegua.create({
       data: { loteId: lote.id, etapa, acao: logAcao, canal: "Coral/Foco", resultado: "FALHA", detalhesResposta: mensagem.slice(0, 1000) },
     });
     throw new ErroLink(mensagem, 502);
   }
+}
+
+/** Link ativo do lote que cobre todas as passagens pedidas (depois de buscar no Coral os links que o módulo ainda não conhece). */
+async function adotarLinkExistente(loteId: number, passagemIds: number[]) {
+  await sincronizarPagamentosCoral({ loteId });
+  const links = await db.linkPagamento.findMany({
+    where: { loteId, status: "ATIVO", expiraEm: { gt: new Date() } },
+    include: { passagens: { select: { passagemId: true } } },
+    orderBy: { id: "desc" },
+  });
+  const achado = links.find((l) => passagemIds.every((id) => l.passagens.some((p) => p.passagemId === id)));
+  if (achado) {
+    await db.loteCobranca.update({ where: { id: loteId }, data: { adyenPaymentUrl: achado.url, linkExpiraEm: achado.expiraEm } });
+  }
+  return achado ?? null;
 }
 
 export type ResultadoPagamento = "BAIXADO" | "PARCIAL" | "JA_PAGO" | "DUPLICADO" | "DIVERGENTE" | "NAO_ENCONTRADO";

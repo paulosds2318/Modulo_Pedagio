@@ -107,9 +107,12 @@ async function localizarOuRegistrarLink(p: PagamentoCoral, resumo: ResumoConsult
 
   const ref = p.externalReference ? /^LINK_(\d+)$/.exec(p.externalReference) : null;
   if (ref) {
+    // A referência LINK_<id> só vale para o link do próprio módulo: confere o contrato (o mesmo link pode ter sido
+    // criado por outro ambiente, com outra numeração).
     const nosso = await db.linkPagamento.findUnique({ where: { id: Number(ref[1]) } });
-    if (nosso) return nosso.linkIdExterno ? nosso : db.linkPagamento.update({ where: { id: nosso.id }, data: { linkIdExterno: String(p.linkId) } });
-    return null;
+    if (nosso && (!p.contrato || nosso.numeroContrato === p.contrato) && (!nosso.linkIdExterno || nosso.linkIdExterno === String(p.linkId))) {
+      return nosso.linkIdExterno ? nosso : db.linkPagamento.update({ where: { id: nosso.id }, data: { linkIdExterno: String(p.linkId) } });
+    }
   }
 
   // Link criado pela régua do Coral: associa pelas passagens (idCoral) ao lote que as contém.
