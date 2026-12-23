@@ -80,7 +80,7 @@ const pill = (cor: string): CSSProperties => ({
   gap: 6,
   fontSize: 12,
   fontWeight: 600,
-  color: cor === "var(--foco-red)" ? "var(--link)" : cor,
+  color: cor,
   whiteSpace: "nowrap",
 });
 const dot = (cor: string): CSSProperties => ({ width: 8, height: 8, borderRadius: "50%", background: cor, flexShrink: 0 });
