@@ -21,7 +21,29 @@ type Lot = {
   adyenPaymentUrl: string | null;
   dataCriacao: string;
   dataPagamento: string | null;
+  coralReguaDados: string | null;
 };
+
+type ReguaVista = {
+  proximaEtapa: string | null;
+  proximaEm: string | null;
+  comunicacoes: { etapa: string | null; canal: string | null; enviadoEm: string | null; entrega: string | null }[];
+  debito: { resultado: string | null; em: string | null } | null;
+};
+
+/** Situação da régua informada pelo Coral (guardada no lote), para as colunas de acompanhamento. */
+function lerRegua(json: string | null): ReguaVista | null {
+  if (!json) return null;
+  try {
+    const r = JSON.parse(json) as ReguaVista;
+    return r && typeof r === "object" ? { ...r, comunicacoes: Array.isArray(r.comunicacoes) ? r.comunicacoes : [] } : null;
+  } catch {
+    return null;
+  }
+}
+
+const quando = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
 
 type PaginationMeta = {
   page: number;
@@ -307,6 +329,8 @@ export function LotsPage() {
                 <th>Passagens</th>
                 <th>Valor Cobrado</th>
                 <th>Etapa</th>
+                <th>Próxima Etapa</th>
+                <th>Última Mensagem</th>
                 <th>Status Atual</th>
                 <th>Data de Emissão</th>
                 <th>Data do Pagamento</th>
@@ -315,7 +339,12 @@ export function LotsPage() {
             </thead>
             <tbody>
               {lots.length ? (
-                lots.map((l) => (
+                lots.map((l) => {
+                  const regua = lerRegua(l.coralReguaDados);
+                  const ultima = regua?.comunicacoes.length
+                    ? [...regua.comunicacoes].sort((a, b) => (new Date(b.enviadoEm ?? 0).getTime() || 0) - (new Date(a.enviadoEm ?? 0).getTime() || 0))[0]
+                    : null;
+                  return (
                   <tr key={l.id}>
                     <td className="strong">#{l.id}</td>
                     <td>
@@ -331,6 +360,30 @@ export function LotsPage() {
                       >
                         {l.etapaRegua}
                       </span>
+                    </td>
+                    <td>
+                      {regua?.proximaEtapa ? (
+                        <>
+                          {regua.proximaEtapa}
+                          {regua.proximaEm && <span className="subcell">{quando(regua.proximaEm)}</span>}
+                        </>
+                      ) : (
+                        <span style={{ color: "var(--muted)" }}>—</span>
+                      )}
+                    </td>
+                    <td>
+                      {ultima ? (
+                        <>
+                          {[ultima.etapa, ultima.canal].filter(Boolean).join(" · ") || "Enviada"}
+                          <span className="subcell">
+                            {quando(ultima.enviadoEm)}
+                            {ultima.entrega ? ` · ${ultima.entrega}` : ""}
+                          </span>
+                        </>
+                      ) : (
+                        <span style={{ color: "var(--muted)" }}>—</span>
+                      )}
+                      {regua?.debito && <span className="subcell">Débito: {regua.debito.resultado ?? "—"}</span>}
                     </td>
                     <td>
                       <span className={`status status-${l.status.toLowerCase()}`}>
@@ -357,10 +410,11 @@ export function LotsPage() {
                       </Link>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
-                  <td className="empty" colSpan={10} style={{ padding: "40px", textAlign: "center" }}>
+                  <td className="empty" colSpan={12} style={{ padding: "40px", textAlign: "center" }}>
                     {loading
                       ? "Carregando lotes de cobrança..."
                       : "Nenhum lote de pedágio encontrado para os filtros selecionados."}
