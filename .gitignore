@@ -6,3 +6,8 @@ build/
 *.db
 *.db-journal
 *.tsbuildinfo
+
+.vercel
+
+.vercel
+.env*

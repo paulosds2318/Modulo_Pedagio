@@ -3,6 +3,7 @@ import { hasBearerSecret } from "@/lib/auth";
 import { executarRotina } from "@/lib/services/rotina";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 /**
  * Rotina automática chamada de fora (cron-job.org, EventBridge…), com Authorization: Bearer CRON_SECRET.

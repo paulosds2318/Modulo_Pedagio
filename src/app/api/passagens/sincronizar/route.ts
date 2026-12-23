@@ -4,6 +4,7 @@ import { sincronizarPassagensCoral, tollDataUrl } from "@/lib/services/coral-tol
 import { registrarAuditoria } from "@/lib/services/auditoria";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 /** Busca passagens ConectCar no Coral (toll-data). Aceita sessão admin ou Bearer CRON_SECRET. */
 export async function POST(request: Request) {
