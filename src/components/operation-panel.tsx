@@ -83,7 +83,7 @@ const pill = (cor: string): CSSProperties => ({
   color: cor === "var(--foco-red)" ? "var(--link)" : cor,
   whiteSpace: "nowrap",
 });
-const dot = (cor: string): CSSProperties => ({ width: 8, height: 8, borderRadius: "50%", background: cor, flexShrink: 0 });
+const dot = (cor: string): CSSProperties => ({ width: 8, height: 8, borderRadius: "50%", background: cor === "var(--foco-red)" ? "var(--link)" : cor, flexShrink: 0 });
 const grid: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 };
 const card: CSSProperties = { border: "1px solid var(--line)", borderRadius: "var(--radius-md)", padding: 14, background: "var(--bg)" };
 const muted: CSSProperties = { color: "var(--muted)", fontSize: 12 };
