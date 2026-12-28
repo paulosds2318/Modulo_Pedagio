@@ -41,7 +41,7 @@ export const TOUR_STEPS: TourStep[] = [
   { target: "/auditoria", title: "Auditoria", text: "Quem fez o quê e quando: entradas no sistema, compilações, baixas, cancelamentos, usuários e mais.", help: "auditoria", audience: "master" },
   { target: "/configuracoes/regua", title: "Régua de cobrança", text: "Ajuste os prazos usados pela régua de cobrança. Cada alteração fica registrada na auditoria.", help: "regua", audience: "admin" },
   { target: "sino", title: "Sino de notificações", text: "Avisa cada lote ou passagem nova, pagamentos e cada atualização da régua. O que exige ação do financeiro fica em destaque até ser tratado." },
-  { target: "perfil", title: "Seu perfil e o tema", text: "Aqui ficam seus dados, a escolha entre tema claro e escuro, o tour e o botão Sair." },
+  { target: "perfil", title: "Seu perfil e o tema", text: "Aqui ficam seus dados, a escolha entre tema claro e escuro, o tour e o botão Sair (que pede confirmação antes de encerrar a sessão)." },
   { target: "ajuda", title: "Central de ajuda", text: "Em dúvida? A ajuda explica o que cada tela faz e, principalmente, o que ela não faz. Você pode rever este tour quando quiser.", help: "" },
 ];
 
@@ -180,6 +180,10 @@ export const HELP_FAQ: { q: string; a: string; audience?: Audience }[] = [
   {
     q: "Quando um caso vai para Cancelamentos ConectCar?",
     a: "Quando a cobrança já estava paga pelo cliente e a ConectCar a cancelou depois. Abra o lote pago, registre o cancelamento escolhendo as passagens, e o caso aparece na fila do financeiro.",
+  },
+  {
+    q: "Por que o sistema pede confirmação antes de algumas ações?",
+    a: "Para evitar cliques sem querer. Antes de sair do sistema e de ações importantes (consultar passagens no Coral, gerar lote, gerar link de pagamento, baixa manual, cancelar lote, tratar cancelamentos da ConectCar, criar, alterar ou excluir usuário, salvar os prazos da régua e exportar relatório) aparece uma janela com o resumo do que será feito. Confirme para seguir ou use Cancelar (ou a tecla Esc) para voltar sem alterar nada. Ações que não se desfazem, como cancelar um lote ou excluir um usuário, abrem com o foco em Cancelar. Salvar filtros e consultar telas não pede confirmação.",
   },
   {
     q: "Posso desfazer uma ação?",
