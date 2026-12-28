@@ -2730,13 +2730,14 @@ div.dashboard-metric:hover {
   font-size: 12px;
 }
 
-/* Assinatura no rodapé do menu (mesmo padrão do FocoJur e do Portal DUO): sempre em uma linha só */
+/* Assinatura no rodapé do menu (mesmo padrão do FocoJur e do Portal DUO); quebra de linha se o texto não couber */
 .menu-sign {
   margin: 0;
   padding: 0 14px 4px;
   font-size: 11.5px;
   line-height: 1.4;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .menu-sign-brand {
