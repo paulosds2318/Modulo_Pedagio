@@ -40,9 +40,6 @@ export default async function CancelamentoDetalhePage({ params }: { params: Prom
         <Link href="/cancelamentos">← Voltar para a fila do financeiro</Link>
         <span>/</span>
         <span>Cancelamento #{c.id}</span>
-        <Link href="/" style={{ marginLeft: "auto" }}>
-          Tela inicial
-        </Link>
       </div>
 
       <header className="page-heading">
