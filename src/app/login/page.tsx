@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { signIn } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
+import { IDLE_LOGOUT_REASON, IDLE_TIMEOUT_MINUTES, safeRedirect } from "@/lib/session-timeout";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,6 +14,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
+  // Lê a URL só no navegador (no servidor fica vazio), sem estado extra.
+  const busca = useSyncExternalStore(
+    () => () => undefined,
+    () => window.location.search,
+    () => "",
+  );
+  const porInatividade = new URLSearchParams(busca).get("motivo") === IDLE_LOGOUT_REASON;
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -23,7 +31,7 @@ export default function LoginPage() {
       if (res?.error) {
         setLoginError("E-mail ou senha inválidos. Verifique suas credenciais.");
       } else {
-        router.push("/");
+        router.push(safeRedirect(new URLSearchParams(window.location.search).get("redirect")));
         router.refresh();
       }
     } catch (err) {
@@ -83,6 +91,11 @@ export default function LoginPage() {
             <span>Senha</span>
             <input className="auth-input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
+          {porInatividade && !loginError && (
+            <p role="status" className="auth-lead">
+              Sua sessão foi encerrada após {IDLE_TIMEOUT_MINUTES} minutos sem atividade. Entre novamente para continuar.
+            </p>
+          )}
           {loginError && (
             <p role="alert" className="auth-error">
               {loginError}

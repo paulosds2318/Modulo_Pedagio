@@ -6,6 +6,7 @@ import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { registrarAuditoria } from "./services/auditoria.ts";
 import { db } from "./db.ts";
 import { timingSafeEqual } from "node:crypto";
+import { SESSION_EXPIRES_IN_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "./session-timeout.ts";
 
 const authSecret = process.env.BETTER_AUTH_SECRET?.trim();
 export const auth = betterAuth({
@@ -16,6 +17,8 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true,
   },
+  // Sessão por inatividade: o navegador encerra após 30 min sem uso (components/session-timeout.tsx) e renova enquanto há uso.
+  session: { expiresIn: SESSION_EXPIRES_IN_SECONDS, updateAge: SESSION_UPDATE_AGE_SECONDS },
   // Auditoria de acesso: entradas, saídas e tentativas de login que falharam (só o e-mail digitado, nunca a senha).
   hooks: {
     before: createAuthMiddleware(async (ctx) => {

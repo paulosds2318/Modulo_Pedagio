@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/app-shell";
 import { ConfirmProvider } from "@/components/confirm-provider";
+import { SessionTimeout } from "@/components/session-timeout";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -24,6 +25,7 @@ export default function RootLayout({
       <body>
         <ConfirmProvider>
           <AppShell>{children}</AppShell>
+          <SessionTimeout />
         </ConfirmProvider>
       </body>
     </html>
