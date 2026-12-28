@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     const timeline = linhaDoTempo(lotes, filters);
 
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "Módulo de Pedágios · Foco Aluguel de Carros";
+    workbook.creator = "FocoPedágios";
 
     const resumo = workbook.addWorksheet("Resumo");
     resumo.columns = [

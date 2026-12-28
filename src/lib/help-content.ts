@@ -22,7 +22,7 @@ export type TourStep = { target?: string; title: string; text: string; help?: st
 /** `target` é o valor do atributo data-tour do item destacado (o caminho da tela, ou "perfil" e "ajuda"). */
 export const TOUR_STEPS: TourStep[] = [
   {
-    title: "Bem-vindo ao Módulo de Pedágios",
+    title: "Bem-vindo(a) ao FocoPedágios",
     text: "Aqui você acompanha as passagens de pedágio importadas do Coral, os lotes de cobrança, a régua de cobrança e os cancelamentos da ConectCar. Este tour mostra cada área em menos de um minuto.",
   },
   { target: "/", title: "Visão geral", text: "O resumo do dia: passagens aguardando lote, lotes em cobrança, valor em aberto, alertas e os lotes mais recentes.", help: "visao-geral" },

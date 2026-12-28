@@ -11,7 +11,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Gestão de Pedágios | Foco Aluguel de Carros",
+  title: "FocoPedágios | Foco Aluguel de Carros",
   description: "Módulo de Gestão e Régua de Cobrança de Pedágios Integrado ao Coral",
 };
 

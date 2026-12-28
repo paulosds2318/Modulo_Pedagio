@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="menu-sign-brand">
                 Foco<span>Pedágios</span>
               </span>{" "}
-              <span className="menu-sign-sub">— Cobrança e régua</span>
+              <span className="menu-sign-sub">— Gestão de pedágios</span>
             </p>
             <Link href="/ajuda" className="nav-link" data-tour="ajuda" title="Central de ajuda" aria-current={ativo === "/ajuda" ? "page" : undefined}>
               <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" {...stroke}>

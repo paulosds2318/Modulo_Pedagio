@@ -5,7 +5,7 @@ import { AUDIENCE_TITLE, canSee, HELP_AREAS, HELP_FAQ, type Audience } from "@/l
 import { TourButton } from "@/components/tour-button";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Central de ajuda | Gestão de Pedágios" };
+export const metadata = { title: "Central de ajuda · FocoPedágios" };
 
 /** Central de ajuda: o que cada tela faz e, principalmente, o que ela não faz. O conteúdo respeita o perfil de quem está lendo. */
 export default async function AjudaPage() {
@@ -22,7 +22,7 @@ export default async function AjudaPage() {
     <main className="shell help-page">
       <header className="dashboard-heading">
         <div>
-          <span className="eyebrow">Ajuda · Módulo de Pedágios</span>
+          <span className="eyebrow">Ajuda · FocoPedágios</span>
           <h1>Central de ajuda</h1>
           <p>
             Tudo o que o módulo faz e, tão importante quanto, o que ele não faz. Em dúvida sobre uma regra, fale com um administrador.

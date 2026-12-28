@@ -132,7 +132,7 @@ export function TollDashboard() {
       <header className="page-heading">
         <div className="page-heading-left">
           <span className="eyebrow">
-            Foco Aluguel de Carros · Módulo de Pedágios
+            Foco Aluguel de Carros · Gestão de pedágios
           </span>
           <h1>{saudacao}</h1>
           <p className="greeting-date">{dataExtensa}</p>

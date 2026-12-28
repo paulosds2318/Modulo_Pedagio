@@ -245,7 +245,7 @@ export function UsersPage() {
           <span className="eyebrow">Segurança & Controle de Acesso</span>
           <h1>Gestão de Usuários</h1>
           <p>
-            Cadastre novos analistas, altere perfis, redefina senhas ou remova acessos ao Módulo de Pedágios.
+            Cadastre novos analistas, altere perfis, redefina senhas ou remova acessos ao FocoPedágios.
           </p>
         </div>
       </header>
