@@ -75,6 +75,11 @@ export default function LoginPage() {
             <h2>Entre na plataforma</h2>
             <p className="auth-lead">Use seu e-mail corporativo. No primeiro acesso, use a senha temporária que o administrador te passou.</p>
           </div>
+          {porInatividade && !loginError && (
+            <p role="status" className="auth-notice">
+              Sua sessão foi encerrada após {IDLE_TIMEOUT_MINUTES} minutos sem atividade. Entre novamente para continuar.
+            </p>
+          )}
           <label className="auth-label">
             <span>E-mail</span>
             <input
@@ -91,11 +96,6 @@ export default function LoginPage() {
             <span>Senha</span>
             <input className="auth-input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
-          {porInatividade && !loginError && (
-            <p role="status" className="auth-lead">
-              Sua sessão foi encerrada após {IDLE_TIMEOUT_MINUTES} minutos sem atividade. Entre novamente para continuar.
-            </p>
-          )}
           {loginError && (
             <p role="alert" className="auth-error">
               {loginError}

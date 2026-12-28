@@ -2981,3 +2981,19 @@ td {
 :root[data-theme="dark"] main a:not(.button):not(.secondary):not(.nav-link) {
   color: var(--link);
 }
+
+/* Aviso de sessão encerrada no login: igual ao da Conciliação DMA (verde da marca, acima do e-mail) */
+.auth-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid #bfe6e2;
+  background: #ddf3f1;
+  color: #04625d;
+  font-size: 14px;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .auth-notice { background: #0f3330; border-color: #1d5b56; color: #6fdcd2; }
