@@ -624,21 +624,18 @@ h2 {
   pointer-events: none;
 }
 
+/* Mesmo vermelho de botão do FocoJur, Conciliação DMA e Validação de OS */
 .primary {
-  background: var(--foco-red);
+  background: #C20000;
   color: #fff;
-  box-shadow: 0 1px 2px rgba(242, 0, 0, 0.12);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--foco-red-hover);
-  box-shadow: 0 4px 10px rgba(242, 0, 0, 0.24);
-  transform: translateY(-1px);
+  background: #A30000;
 }
 
 .primary:active:not(:disabled) {
-  background: var(--foco-red-dark);
-  transform: translateY(0);
+  background: #8F0000;
 }
 
 .secondary {
@@ -654,12 +651,12 @@ h2 {
 }
 
 .danger {
-  background: #DC2626;
+  background: #A30000;
   color: #fff;
 }
 
 .danger:hover:not(:disabled) {
-  background: #B91C1C;
+  background: #8F0000;
 }
 
 /* ==========================================================================
