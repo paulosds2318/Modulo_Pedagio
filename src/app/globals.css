@@ -2487,6 +2487,17 @@ div.dashboard-metric:hover {
   opacity: 0.06;
 }
 
+/* No tema escuro o painel é cinza: a marca volta ao quadrado vermelho com a cancela branca (como no FocoJur e no menu). */
+:root[data-theme="dark"] .auth-brand-logo .brand-mark rect {
+  fill: #fff;
+}
+:root[data-theme="dark"] .auth-brand-logo .brand-mark > rect:first-of-type {
+  fill: #F20000;
+}
+:root[data-theme="dark"] .auth-brand-logo .brand-mark path {
+  stroke: #F20000;
+}
+
 :root[data-theme="dark"] .auth-side {
   background: #121214;
 }
