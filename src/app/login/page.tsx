@@ -50,7 +50,7 @@ export default function LoginPage() {
           <path d="M10 190h180" />
           <path d="M20 190v-60h60v60M20 130h60" />
           <path d="M100 190V70h22v120M100 70h22" />
-          <path d="M111 70L190 20" strokeWidth="14" />
+          <path d="M111 70L186 22" strokeWidth="10" />
         </svg>
         <div className="auth-brand-logo">
           <BrandLogo onRed size={56} />
