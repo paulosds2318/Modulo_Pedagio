@@ -58,6 +58,8 @@ export function descreverLogRegua(log: { acao: string; resultado: string; etapa:
   if (acao === "REGUA_CORAL" && resultado === "ATUALIZADO") return { tipo: "regua", titulo: `Régua atualizada no Coral (${etapa})` };
   if (acao === "ENCERRAR_REGUA" && resultado === "INADIMPLENTE") return { tipo: "alerta", titulo: "Régua encerrada sem pagamento (inadimplente)" };
   if (acao === "CANCELAMENTO_CONECTCAR" && resultado === "REGISTRADO") return { tipo: "alerta", titulo: "Cancelamento da ConectCar registrado" };
+  if (acao === "PASSAGEM_CANCELADA" && resultado === "REGISTRADO") return { tipo: "alerta", titulo: "Passagem cancelada pelo provedor" };
+  if (acao === "ERRO_PROCESSAMENTO" && resultado === "ALERTA") return { tipo: "alerta", titulo: `Régua ${etapa}: erro de processamento, conferir no Coral` };
   if (acao.startsWith("ALERTA_")) return { tipo: "alerta", titulo: "Alerta na cobrança" };
   if (resultado === "FALHA") return { tipo: "alerta", titulo: `Régua ${etapa}: falha na etapa` };
   return null;
@@ -123,10 +125,12 @@ export function montarNotificacoes(fontes: FontesSino, desde: Date | null, limit
   // O que exige ação vem primeiro (mesmo sendo mais antigo); depois, do mais recente para o mais antigo.
   bruto.sort((a, b) => Number(!!b.exigeAcao) - Number(!!a.exigeAcao) || b.data.getTime() - a.data.getTime());
   const todos: Notificacao[] = bruto.map(({ data, exigeAcao, ...resto }) => ({ ...resto, novo: desde ? data > desde : false, exigeAcao: !!exigeAcao }));
+  const contados = todos.filter((i) => i.novo || i.exigeAcao).length;
   return {
-    itens: todos.slice(0, limite),
+    // A lista nunca mostra menos itens do que o contador anuncia: o que é novo ou exige ação vem sempre no começo.
+    itens: todos.slice(0, Math.max(limite, Math.min(99, contados))),
     naoLidas: Math.min(99, todos.filter((i) => i.novo).length),
     exigemAcao: Math.min(99, todos.filter((i) => i.exigeAcao).length),
-    contador: Math.min(99, todos.filter((i) => i.novo || i.exigeAcao).length),
+    contador: Math.min(99, contados),
   };
 }

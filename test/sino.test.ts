@@ -138,3 +138,17 @@ test("aviso antigo de lote ainda pendente aparece como exige ação, sem contar 
   assert.equal(r.itens[0].novo, false);
   assert.equal(r.contador, 1);
 });
+
+test("passagem cancelada pelo provedor e erro de processamento da régua viram alerta", () => {
+  assert.deepEqual(descreverLogRegua({ acao: "PASSAGEM_CANCELADA", resultado: "REGISTRADO", etapa: "D0", detalhesResposta: null }), { tipo: "alerta", titulo: "Passagem cancelada pelo provedor" });
+  const erro = descreverLogRegua({ acao: "ERRO_PROCESSAMENTO", resultado: "ALERTA", etapa: "D5", detalhesResposta: null });
+  assert.equal(erro?.tipo, "alerta");
+  assert.match(erro!.titulo, /D\+5/);
+});
+
+test("a lista mostra todos os itens que o contador anuncia, mesmo acima do limite", () => {
+  const lotes = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, numeroContrato: `C-${i}`, quantidadePassagens: 1, valorFinalCentavos: 1000, dataCriacao: t(`2026-12-15T12:${String(i).padStart(2, "0")}:00Z`) }));
+  const r = montarNotificacoes({ ...VAZIO, lotes }, t("2026-12-15T10:00:00Z"), 20);
+  assert.equal(r.contador, 30);
+  assert.equal(r.itens.length, 30);
+});
