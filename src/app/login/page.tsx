@@ -44,13 +44,13 @@ export default function LoginPage() {
   return (
     <div className="auth-shell">
       <section className="auth-brand">
-        {/* Símbolo de cabine de pedágio, discreto, no fundo do painel */}
+        {/* Cancela de pedágio, discreta, no fundo do painel */}
         <svg aria-hidden="true" className="auth-symbol" viewBox="0 0 200 210" preserveAspectRatio="xMaxYMax meet" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 70h160M30 70v110M170 70v110M20 180h160" />
-          <path d="M60 70V40h80v30" />
-          <path d="M45 125h110M45 150h110" strokeWidth="4" />
-          <path d="M70 180v-30M130 180v-30" strokeWidth="4" />
-          <path d="M100 18v22M88 28h24" strokeWidth="5" />
+          {/* cancela de pedágio: pista, cabine, poste e braço levantado */}
+          <path d="M10 190h180" />
+          <path d="M20 190v-60h60v60M20 130h60" />
+          <path d="M100 190V70h22v120M100 70h22" />
+          <path d="M111 70L190 20" strokeWidth="14" />
         </svg>
         <div className="auth-brand-logo">
           <BrandLogo onRed size={56} />
