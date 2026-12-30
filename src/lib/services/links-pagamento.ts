@@ -94,8 +94,8 @@ export async function gerarLinkPagamento(input: {
       where: { id: registro.id },
       data: { url: criado.url, linkIdExterno: String(criado.linkId), valorCentavos: criado.valorCentavos, expiraEm: vencimento, status: "ATIVO" },
     });
-    // Contato do cliente (nome e telefone) vem do contrato; falha aqui não impede o link.
-    const contato = !lote.nomeCliente || !lote.telefoneContato ? await consultarContatoCliente(lote.numeroContrato).catch(() => null) : null;
+    // Contato do cliente (nome, telefone e e-mail) vem do contrato; falha aqui não impede o link.
+    const contato = !lote.nomeCliente || !lote.telefoneContato || !lote.emailCliente ?await consultarContatoCliente(lote.numeroContrato).catch(() => null) : null;
     // Link que cobre todas as passagens, sem pagamento parcial anterior: o lote passa a mostrar o total (com a taxa) do Coral.
     const totalDoCoral = escolha.cobreTudo && lote.valorPagoCentavos === 0 && criado.passagensCentavos === lote.valorTotalCentavos;
     await db.loteCobranca.update({
@@ -107,6 +107,7 @@ export async function gerarLinkPagamento(input: {
         ...(totalDoCoral ? { taxaCentavos: criado.taxaCentavos, valorFinalCentavos: lote.valorTotalCentavos + criado.taxaCentavos } : {}),
         ...(contato?.nome && !lote.nomeCliente ? { nomeCliente: contato.nome } : {}),
         ...(contato?.telefone && !lote.telefoneContato ? { telefoneContato: contato.telefone } : {}),
+        ...(contato?.email && !lote.emailCliente ? { emailCliente: contato.email } : {}),
       },
     });
     await db.logRegua.create({

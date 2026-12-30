@@ -221,8 +221,8 @@ export function verificarAmbienteDoLink(link: string, ambiente = process.env.ADY
   return `O Coral devolveu um link que não é de teste (${host}). Em teste só são aceitos o checkout de homologação do Coral e test.adyen.link; o link foi descartado. Confira a configuração do ambiente de homologação no Coral.`;
 }
 
-/** Nome e telefone do cliente no contrato do Coral (GET /api/rentagreement/{contrato}); null se não encontrado. */
-export async function consultarContatoCliente(contract: string): Promise<{ nome: string | null; telefone: string | null } | null> {
+/** Nome, telefone e e-mail do cliente no contrato do Coral (GET /api/rentagreement/{contrato}); null se não encontrado. */
+export async function consultarContatoCliente(contract: string): Promise<{ nome: string | null; telefone: string | null; email: string | null } | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const token = await loginToCoral(attempt > 0);
     const response = await fetch(`${RENT_AGREEMENT()}/${encodeURIComponent(contract)}`, {
@@ -243,6 +243,7 @@ export async function consultarContatoCliente(contract: string): Promise<{ nome:
     return {
       nome: firstString(agreement.customerName, agreement.nomeCliente, customer.name, customer.nome, customer.fullName, customer.nomeCompleto) ?? null,
       telefone: firstString(customer.phone1, customer.phone2, customer.phone) ?? null,
+      email: firstString(agreement.customerEmail, agreement.emailCliente, agreement.clientEmail, agreement.email, customer.customerEmail, customer.email, customer.emailPrincipal, customer.mail) ?? null,
     };
   }
   return null;

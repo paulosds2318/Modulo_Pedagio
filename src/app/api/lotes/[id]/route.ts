@@ -26,12 +26,13 @@ export async function GET(_request: Request, context: RouteContext) {
         cancelamentosConectcar: { orderBy: { criadoEm: "desc" }, include: { passagens: { select: { passagemId: true } } } },
       },
     });
-    // Lotes sem nome/telefone de contato: busca no contrato do Coral e grava o que faltar.
-    if (lot && (!lot.nomeCliente || !lot.telefoneContato)) {
+    // Lotes sem nome, telefone ou e-mail de contato: busca no contrato do Coral e grava o que faltar.
+    if (lot && (!lot.nomeCliente || !lot.telefoneContato || !lot.emailCliente)) {
       const contato = await consultarContatoCliente(lot.numeroContrato).catch(() => null);
       const data = {
         ...(!lot.nomeCliente && contato?.nome ? { nomeCliente: contato.nome } : {}),
         ...(!lot.telefoneContato && contato?.telefone ? { telefoneContato: contato.telefone } : {}),
+        ...(!lot.emailCliente && contato?.email ? { emailCliente: contato.email } : {}),
       };
       if (Object.keys(data).length) {
         await db.loteCobranca.update({ where: { id: lot.id }, data });

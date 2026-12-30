@@ -2,6 +2,7 @@
 import { toast } from "./toast";
 
 import { rotuloStatusLote } from "@/lib/status-lote";
+import { rotuloEntrega } from "@/lib/rotulos-log";
 import { BackToHome } from "@/components/back-to-home";
 import Link from "next/link";
 import { formatCpf } from "@/lib/pii";
@@ -377,7 +378,7 @@ export function LotsPage() {
                           {[ultima.etapa, ultima.canal].filter(Boolean).join(" · ") || "Enviada"}
                           <span className="subcell">
                             {quando(ultima.enviadoEm)}
-                            {ultima.entrega ? ` · ${ultima.entrega}` : ""}
+                            {ultima.entrega ? ` · ${rotuloEntrega(ultima.entrega)}` : ""}
                           </span>
                         </>
                       ) : (

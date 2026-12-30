@@ -1,5 +1,6 @@
 "use client";
 import { rotuloStatusLote } from "@/lib/status-lote";
+import { rotuloAcao, rotuloEntrega, rotuloResultado } from "@/lib/rotulos-log";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -680,9 +681,9 @@ export function LotDetailPage() {
             lot.logs.map((entry) => (
               <article className="event" key={entry.id}>
                 <div>
-                  <strong>{entry.acao.replaceAll("_", " ")}</strong>
+                  <strong>{rotuloAcao(entry.acao)}</strong>
                   <span>
-                    Etapa: <strong>{entry.etapa}</strong> · Canal: {entry.canal} · Resultado: <strong>{entry.resultado}</strong>
+                    Etapa: <strong>{entry.etapa}</strong> · Canal: {entry.canal} · Resultado: <strong>{rotuloResultado(entry.resultado)}</strong>
                   </span>
                   {entry.detalhesResposta && (
                     <small>{entry.detalhesResposta}</small>
@@ -842,7 +843,7 @@ export function LotDetailPage() {
                           <td>{c.template ?? "—"}</td>
                           <td>{c.canal ?? "—"}</td>
                           <td>{quando(c.enviadoEm)}</td>
-                          <td>{c.entrega ?? "—"}</td>
+                          <td>{rotuloEntrega(c.entrega)}</td>
                         </tr>
                       ))}
                     </tbody>
