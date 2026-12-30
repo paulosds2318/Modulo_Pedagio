@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { rotuloAcao, rotuloEntrega, rotuloResultado } from "../src/lib/rotulos-log.ts";
 
 test("códigos conhecidos viram texto em português", () => {
-  assert.equal(rotuloAcao("COMUNICACAO_CORAL"), "Cobrança inicial repassada ao Coral");
-  assert.equal(rotuloResultado("DELEGADO"), "Aguardando o Coral");
+  assert.equal(rotuloAcao("COMUNICACAO_CORAL"), "Cobrança inicial");
+  assert.equal(rotuloResultado("DELEGADO"), "Repassada ao Coral");
   assert.equal(rotuloEntrega("SENT"), "Enviada");
   assert.equal(rotuloEntrega("delivered"), "Entregue");
 });

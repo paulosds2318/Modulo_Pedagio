@@ -1,7 +1,7 @@
 /** Rótulos em português para os códigos técnicos do histórico do lote e da entrega das mensagens da régua. */
 
 const ACOES: Record<string, string> = {
-  COMUNICACAO_CORAL: "Cobrança inicial repassada ao Coral",
+  COMUNICACAO_CORAL: "Cobrança inicial",
   REGUA_CORAL: "Andamento da régua no Coral",
   ENCERRAR_REGUA: "Régua encerrada sem pagamento",
   LINK_CORAL: "Link de pagamento criado pelo Coral",
@@ -25,7 +25,7 @@ const ACOES: Record<string, string> = {
 };
 
 const RESULTADOS: Record<string, string> = {
-  DELEGADO: "Aguardando o Coral",
+  DELEGADO: "Repassada ao Coral",
   SUCESSO: "Concluído",
   FALHA: "Falhou",
   ERRO: "Erro",
