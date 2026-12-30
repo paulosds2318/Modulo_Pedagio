@@ -32,6 +32,17 @@ test("passagem do Coral vira o formato interno do módulo", () => {
   assert.equal(r.passagem.canceladaEm, null);
 });
 
+test("a passagem traz o cadastro atual do cliente (nome e e-mail); vazio vira null", () => {
+  const r = lerPassagemCoral(passagem);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.equal(r.passagem.clienteNome, "Maria Exemplo");
+  assert.equal(r.passagem.clienteEmail, "maria@example.com");
+  const vazio = lerPassagemCoral({ ...passagem, cliente: { ...passagem.cliente, nome: " ", email: null } });
+  assert.ok(vazio.ok);
+  if (vazio.ok) { assert.equal(vazio.passagem.clienteNome, null); assert.equal(vazio.passagem.clienteEmail, null); }
+});
+
 test("passagem cancelada traz a data do cancelamento; CPF com pontuação é limpo", () => {
   const r = lerPassagemCoral({ ...passagem, status: "CANCELADA", canceladaEm: "2026-12-20T10:00:00.000Z", cliente: { ...passagem.cliente, cpf: "123.456.789-09", telefone1: null, telefone2: "5581888880000" } });
   assert.ok(r.ok);

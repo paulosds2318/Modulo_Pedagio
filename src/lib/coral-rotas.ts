@@ -83,6 +83,9 @@ export type PassagemCoral = {
   numeroContrato: string;
   cpfCliente: string;
   telefoneCliente: string | null;
+  /** Dados atuais do cadastro do cliente (a rota reflete o cadastro de hoje, não o da data da locação). */
+  clienteNome: string | null;
+  clienteEmail: string | null;
   placa: string;
   tag: string;
   praca: string;
@@ -119,6 +122,8 @@ export function lerPassagemCoral(bruto: unknown): LeituraPassagem {
       numeroContrato: p.numeroContrato,
       cpfCliente: cpf,
       telefoneCliente: (p.cliente.telefone1 || p.cliente.telefone2 || null)?.slice(0, 30) ?? null,
+      clienteNome: p.cliente.nome?.trim().slice(0, 200) || null,
+      clienteEmail: p.cliente.email?.trim().slice(0, 200) || null,
       placa: p.placa,
       tag: p.tag,
       praca: p.praca,

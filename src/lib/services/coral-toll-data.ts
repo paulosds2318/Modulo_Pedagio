@@ -104,6 +104,31 @@ export async function tratarPassagensCanceladas(canceladas: PassagemCoral[], now
 }
 
 /**
+ * Contato do cliente nos lotes do contrato. A rota de passagens traz o cadastro ATUAL do cliente (não o que valia na
+ * data da locação), então cada consulta sobrescreve nome, telefone e e-mail com o que o Coral informa agora; um campo
+ * que o Coral não informa nunca apaga o que já temos.
+ */
+export async function atualizarContatoDosLotes(passagens: PassagemCoral[]) {
+  const porContrato = new Map<string, PassagemCoral>();
+  for (const p of passagens) {
+    const atual = porContrato.get(p.numeroContrato);
+    if (!atual || (p.atualizadaEm?.getTime() ?? 0) >= (atual.atualizadaEm?.getTime() ?? 0)) porContrato.set(p.numeroContrato, p);
+  }
+  let atualizados = 0;
+  for (const [numeroContrato, p] of porContrato) {
+    const data = {
+      ...(p.clienteNome ? { nomeCliente: p.clienteNome } : {}),
+      ...(p.clienteEmail ? { emailCliente: p.clienteEmail } : {}),
+      ...(p.telefoneCliente ? { telefoneContato: p.telefoneCliente, telefoneCliente: p.telefoneCliente } : {}),
+    };
+    if (!Object.keys(data).length) continue;
+    const r = await db.loteCobranca.updateMany({ where: { numeroContrato, cpfCliente: p.cpfCliente }, data });
+    atualizados += r.count;
+  }
+  return atualizados;
+}
+
+/**
  * Busca as passagens no Coral (GET /toll-passages) e importa/compila. Sem período, a consulta é incremental: usa a marca
  * (updatedSince) da última sincronização bem-sucedida e traz passagens novas e canceladas. Com período (AAAA-MM-DD, até
  * 31 dias) refaz aquele intervalo. O idCoral é usado sem alteração, então a mesma passagem não duplica.
@@ -143,6 +168,8 @@ export async function sincronizarPassagensCoral(
       tag: p.tag, praca: p.praca, rodovia: p.rodovia, dataHora: p.dataHora, valorCentavos: p.valorCentavos, lojaRetirada: p.lojaRetirada,
     }));
     const resultado = await importarECompilarPassagens(paraImportar);
+    // Depois de compilar, para que os lotes novos também recebam o cadastro atual do cliente.
+    await atualizarContatoDosLotes([...ativas, ...canceladas]);
     const cancelamentos = await tratarPassagensCanceladas(canceladas, now);
     // Só depois de tudo gravado a marca avança; se algo falhar, a próxima consulta repete o trecho.
     if (!janela && maior) await gravarCursor("passagens", maior);
