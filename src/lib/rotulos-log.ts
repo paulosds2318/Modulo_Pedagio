@@ -22,6 +22,9 @@ const ACOES: Record<string, string> = {
   ADYEN_LINK_D0: "Link de pagamento inicial",
   WHATSAPP_D0: "Mensagem inicial por WhatsApp",
   ERRO_PROCESSAMENTO: "Erro de processamento da régua",
+  DADOS_CLIENTE_NOME: "Nome do cliente alterado no Coral",
+  DADOS_CLIENTE_TELEFONE: "Telefone do cliente alterado no Coral",
+  DADOS_CLIENTE_EMAIL: "E-mail do cliente alterado no Coral",
 };
 
 const RESULTADOS: Record<string, string> = {

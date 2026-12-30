@@ -146,6 +146,13 @@ test("passagem cancelada pelo provedor e erro de processamento da régua viram a
   assert.match(erro!.titulo, /D\+5/);
 });
 
+test("mudança de telefone, e-mail ou nome do cliente no Coral vira alerta para o analista", () => {
+  const base = { resultado: "ATUALIZADO", etapa: "D0", detalhesResposta: null };
+  assert.equal(descreverLogRegua({ ...base, acao: "DADOS_CLIENTE_TELEFONE" })?.titulo, "Telefone do cliente mudou no Coral");
+  assert.equal(descreverLogRegua({ ...base, acao: "DADOS_CLIENTE_EMAIL" })?.tipo, "alerta");
+  assert.equal(descreverLogRegua({ ...base, acao: "DADOS_CLIENTE_NOME" })?.titulo, "Nome do cliente mudou no Coral");
+});
+
 test("a lista mostra todos os itens que o contador anuncia, mesmo acima do limite", () => {
   const lotes = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, numeroContrato: `C-${i}`, quantidadePassagens: 1, valorFinalCentavos: 1000, dataCriacao: t(`2026-12-15T12:${String(i).padStart(2, "0")}:00Z`) }));
   const r = montarNotificacoes({ ...VAZIO, lotes }, t("2026-12-15T10:00:00Z"), 20);

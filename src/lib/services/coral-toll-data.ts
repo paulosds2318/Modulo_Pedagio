@@ -5,6 +5,8 @@ import { ROTAS_CORAL, chamarCoral, coralConfigurado } from "@/lib/services/coral
 import { resolverBaseCoral } from "@/lib/services/coral-pay-by-link";
 import { gravarCursor, lerCursor } from "@/lib/services/cursor-coral";
 import { registrarCancelamento } from "@/lib/services/cancelamento-conectcar";
+import { ROTULO_CAMPO_CONTATO, compararContato } from "@/lib/contato-cliente";
+import { STATUS_LOTE_COBRAVEL } from "@/lib/links-pagamento";
 
 const DAY = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 500;
@@ -103,29 +105,74 @@ export async function tratarPassagensCanceladas(canceladas: PassagemCoral[], now
   return resumo;
 }
 
+export type ResumoContato = { lotesConsultados: number; lotesAtualizados: number; alteracoes: number; campos: string[] };
+
 /**
- * Contato do cliente nos lotes do contrato. A rota de passagens traz o cadastro ATUAL do cliente (não o que valia na
- * data da locação), então cada consulta sobrescreve nome, telefone e e-mail com o que o Coral informa agora; um campo
- * que o Coral não informa nunca apaga o que já temos.
+ * Contato do cliente nos lotes em aberto dos contratos informados. A rota de passagens traz o cadastro ATUAL do cliente
+ * (não o que valia na data da locação), então cada consulta sobrescreve nome, telefone e e-mail com o que o Coral
+ * informa agora; um campo que o Coral não informa nunca apaga o que já temos. Quando um dado que já existia muda,
+ * o histórico do lote registra o valor antigo e o novo, e o sino avisa o analista.
  */
-export async function atualizarContatoDosLotes(passagens: PassagemCoral[]) {
+export async function atualizarContatoDosLotes(passagens: PassagemCoral[], somenteLoteId?: number): Promise<ResumoContato> {
   const porContrato = new Map<string, PassagemCoral>();
   for (const p of passagens) {
-    const atual = porContrato.get(p.numeroContrato);
-    if (!atual || (p.atualizadaEm?.getTime() ?? 0) >= (atual.atualizadaEm?.getTime() ?? 0)) porContrato.set(p.numeroContrato, p);
+    const chave = `${p.numeroContrato}|${p.cpfCliente}`;
+    const atual = porContrato.get(chave);
+    if (!atual || (p.atualizadaEm?.getTime() ?? 0) >= (atual.atualizadaEm?.getTime() ?? 0)) porContrato.set(chave, p);
   }
-  let atualizados = 0;
-  for (const [numeroContrato, p] of porContrato) {
-    const data = {
-      ...(p.clienteNome ? { nomeCliente: p.clienteNome } : {}),
-      ...(p.clienteEmail ? { emailCliente: p.clienteEmail } : {}),
-      ...(p.telefoneCliente ? { telefoneContato: p.telefoneCliente, telefoneCliente: p.telefoneCliente } : {}),
-    };
-    if (!Object.keys(data).length) continue;
-    const r = await db.loteCobranca.updateMany({ where: { numeroContrato, cpfCliente: p.cpfCliente }, data });
-    atualizados += r.count;
+  const resumo: ResumoContato = { lotesConsultados: 0, lotesAtualizados: 0, alteracoes: 0, campos: [] };
+  for (const p of porContrato.values()) {
+    const lotes = await db.loteCobranca.findMany({
+      where: { numeroContrato: p.numeroContrato, cpfCliente: p.cpfCliente, status: { in: STATUS_LOTE_COBRAVEL }, ...(somenteLoteId ? { id: somenteLoteId } : {}) },
+      select: { id: true, etapaRegua: true, nomeCliente: true, emailCliente: true, telefoneContato: true },
+    });
+    for (const lote of lotes) {
+      resumo.lotesConsultados++;
+      const { dados, alteracoes } = compararContato(lote, { nome: p.clienteNome, email: p.clienteEmail, telefone: p.telefoneCliente });
+      if (!Object.keys(dados).length) continue;
+      await db.loteCobranca.update({ where: { id: lote.id }, data: dados });
+      resumo.lotesAtualizados++;
+      for (const a of alteracoes) {
+        resumo.alteracoes++;
+        if (!resumo.campos.includes(ROTULO_CAMPO_CONTATO[a.campo])) resumo.campos.push(ROTULO_CAMPO_CONTATO[a.campo]);
+        await db.logRegua.create({
+          data: { loteId: lote.id, etapa: lote.etapaRegua, acao: `DADOS_CLIENTE_${a.campo}`, canal: "Coral", resultado: "ATUALIZADO", detalhesResposta: `${ROTULO_CAMPO_CONTATO[a.campo]} do cliente mudou no Coral: ${a.de} → ${a.para}.`.slice(0, 1000) },
+        });
+      }
+    }
   }
-  return atualizados;
+  return resumo;
+}
+
+/**
+ * Releitura dos contatos dos lotes em aberto (a cada execução da rotina, de 15 em 15 minutos): o Coral não marca a passagem como atualizada quando só o cadastro do
+ * cliente muda, então a consulta incremental não traz esse caso. Aqui refaz o período das passagens desses lotes
+ * (em blocos de até 30 dias) e aplica o cadastro atual. Com `loteId`, só aquele lote (botão da tela do lote).
+ */
+export async function renovarContatosDosLotes(opcoes: { loteId?: number; now?: Date } = {}): Promise<ResumoContato> {
+  const now = opcoes.now ?? new Date();
+  const lotes = await db.loteCobranca.findMany({
+    where: { status: { in: STATUS_LOTE_COBRAVEL }, ...(opcoes.loteId ? { id: opcoes.loteId } : {}) },
+    select: { id: true, passagens: { select: { dataHora: true } } },
+  });
+  const datas = lotes.flatMap((l) => l.passagens.map((p) => p.dataHora.getTime()));
+  if (!datas.length) return { lotesConsultados: 0, lotesAtualizados: 0, alteracoes: 0, campos: [] };
+
+  // Do dia anterior à passagem mais antiga até hoje: cobre a data da passagem e a de recebimento no Coral.
+  const dia = (d: Date) => d.toISOString().slice(0, 10);
+  const inicio = new Date(Math.min(...datas) - DAY);
+  const brutos = new Map<string, unknown>();
+  for (let de = inicio; de <= now; de = new Date(de.getTime() + 30 * DAY)) {
+    const ate = new Date(Math.min(de.getTime() + 30 * DAY, now.getTime()));
+    const itens = await fetchCoralTollData({ startDate: dia(de), endDate: dia(ate) });
+    for (const item of itens) brutos.set(String((item as { idCoral?: unknown })?.idCoral ?? brutos.size), item);
+  }
+  const passagens: PassagemCoral[] = [];
+  for (const item of brutos.values()) {
+    const leitura = lerPassagemCoral(item);
+    if (leitura.ok) passagens.push(leitura.passagem);
+  }
+  return atualizarContatoDosLotes(passagens, opcoes.loteId);
 }
 
 /**

@@ -16,6 +16,7 @@ export const ACOES_AUDITORIA: Record<string, string> = {
   GERAR_LINKS_EM_LOTE: "Gerou links de pagamento em lote",
   CONSULTAR_ADYEN: "Consultou status na Adyen",
   CONSULTAR_PAGAMENTO_CORAL: "Consultou o pagamento do lote no Coral",
+  ATUALIZAR_CONTATO_CLIENTE: "Atualizou os dados do cliente de um lote com o cadastro do Coral",
   SINCRONIZAR_CORAL: "Sincronizou passagens com o Coral",
   EXPORTAR_RELATORIO: "Exportou relatório do painel",
   ALTERAR_PRAZOS_REGUA: "Alterou os prazos da régua",

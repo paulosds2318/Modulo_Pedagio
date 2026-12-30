@@ -60,6 +60,9 @@ export function descreverLogRegua(log: { acao: string; resultado: string; etapa:
   if (acao === "CANCELAMENTO_CONECTCAR" && resultado === "REGISTRADO") return { tipo: "alerta", titulo: "Cancelamento da ConectCar registrado" };
   if (acao === "PASSAGEM_CANCELADA" && resultado === "REGISTRADO") return { tipo: "alerta", titulo: "Passagem cancelada pelo provedor" };
   if (acao === "ERRO_PROCESSAMENTO" && resultado === "ALERTA") return { tipo: "alerta", titulo: `Régua ${etapa}: erro de processamento, conferir no Coral` };
+  if (acao === "DADOS_CLIENTE_TELEFONE" && resultado === "ATUALIZADO") return { tipo: "alerta", titulo: "Telefone do cliente mudou no Coral" };
+  if (acao === "DADOS_CLIENTE_EMAIL" && resultado === "ATUALIZADO") return { tipo: "alerta", titulo: "E-mail do cliente mudou no Coral" };
+  if (acao === "DADOS_CLIENTE_NOME" && resultado === "ATUALIZADO") return { tipo: "alerta", titulo: "Nome do cliente mudou no Coral" };
   if (acao.startsWith("ALERTA_")) return { tipo: "alerta", titulo: "Alerta na cobrança" };
   if (resultado === "FALHA") return { tipo: "alerta", titulo: `Régua ${etapa}: falha na etapa` };
   return null;

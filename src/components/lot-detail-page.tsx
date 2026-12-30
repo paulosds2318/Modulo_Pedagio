@@ -379,6 +379,28 @@ export function LotDetailPage() {
       setQueryingAdyen(false);
     }
   }
+  async function atualizarContato() {
+    if (!lot) return;
+    if (!(await confirmar({ titulo: "Atualizar dados do cliente", mensagem: "O Coral informa o cadastro atual do cliente. Nome, telefone e e-mail deste lote serão atualizados com o que estiver lá hoje.", itens: [{ rotulo: "Lote", valor: `#${lot.id} · ${lot.numeroContrato}` }], confirmarTexto: "Atualizar" }))) return;
+    setQueryingAdyen(true);
+    setError("");
+    setQueryMessage("Consultando o cadastro do cliente no Coral...");
+    try {
+      const response = await fetch(`/api/lotes/${params.id}/atualizar-contato`, { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Falha ao consultar o Coral.");
+      const campos: string[] = Array.isArray(data?.campos) ? data.campos : [];
+      if (campos.length) setQueryMessage(`O cadastro do cliente mudou no Coral (${campos.join(", ").toLowerCase()}). Os dados do lote foram atualizados.`);
+      else if (data?.lotesAtualizados > 0) setQueryMessage("Os dados do cliente deste lote foram atualizados.");
+      else if (data?.lotesConsultados > 0) setQueryMessage("Os dados do cliente já estão iguais ao cadastro atual do Coral.");
+      else setQueryMessage("O Coral não devolveu passagens deste contrato; os dados do cliente ficaram como estavam.");
+      await reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Falha ao consultar o Coral.");
+    } finally {
+      setQueryingAdyen(false);
+    }
+  }
   if (loading && !lot) {
     return (
       <main className="shell">
@@ -477,6 +499,11 @@ export function LotDetailPage() {
                 <path d="M5.6 9a7 7 0 0 1 11.55-2L20 12M4 12l2.85 5a7 7 0 0 0 11.55-2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
+          {STATUS_LOTE_COBRAVEL.includes(lot.status) && (
+            <button type="button" className="button secondary" disabled={queryingAdyen} onClick={() => void atualizarContato()}>
+              Atualizar dados do cliente
+            </button>
+          )}
           {podeDarBaixa && (
             <button type="button" className={`button ${inadimplente ? "primary" : "secondary"}`} onClick={abrirBaixa}>
               Registrar baixa manual
